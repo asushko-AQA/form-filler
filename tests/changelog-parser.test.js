@@ -1,6 +1,14 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { extractChangelogSectionForVersion } = require("../changelog-parser.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  extractChangelogSectionForVersion,
+  changelogBulletLineToText,
+  shouldShowVersionChangelog,
+  shouldPromptVersionChangelog,
+  parseInlineMarkdownSegments,
+} = require("../changelog-parser.js");
 
 const SAMPLE = `# Changelog
 
@@ -16,6 +24,11 @@ const SAMPLE = `# Changelog
 - Only for 1.5.5
 
 `;
+
+const REAL_CHANGELOG = fs.readFileSync(
+  path.join(__dirname, "..", "CHANGELOG.md"),
+  "utf8"
+);
 
 describe("extractChangelogSectionForVersion", () => {
   it("returns bullets for an existing version section", () => {
@@ -54,5 +67,67 @@ describe("extractChangelogSectionForVersion", () => {
 `;
     const result = extractChangelogSectionForVersion(unreleasedOnly, "1.x.x");
     assert.equal(result.found, false);
+  });
+
+  it("parses the real CHANGELOG.md heading format (em dash date)", () => {
+    const result = extractChangelogSectionForVersion(REAL_CHANGELOG, "1.5.7");
+    assert.equal(result.found, true);
+    assert.ok(result.bullets.length >= 1);
+    const text = changelogBulletLineToText(result.bullets[0]);
+    assert.match(text, /What's new/);
+    assert.match(text, /CHANGELOG\.md/);
+  });
+});
+
+describe("shouldShowVersionChangelog", () => {
+  it("is true when bullets exist", () => {
+    const section = extractChangelogSectionForVersion(REAL_CHANGELOG, "1.5.7");
+    assert.equal(shouldShowVersionChangelog(section), true);
+  });
+
+  it("is false when section is missing or empty", () => {
+    assert.equal(
+      shouldShowVersionChangelog(extractChangelogSectionForVersion(SAMPLE, "9.9.9")),
+      false
+    );
+    assert.equal(shouldShowVersionChangelog({ found: true, bullets: [] }), false);
+    assert.equal(shouldShowVersionChangelog(null), false);
+  });
+});
+
+describe("shouldPromptVersionChangelog", () => {
+  it("prompts until the user dismisses the current version", () => {
+    assert.equal(shouldPromptVersionChangelog("1.5.7", ""), true);
+    assert.equal(shouldPromptVersionChangelog("1.5.7", "1.5.6"), true);
+    assert.equal(shouldPromptVersionChangelog("1.5.7", "1.5.7"), false);
+    assert.equal(shouldPromptVersionChangelog("", "1.5.7"), false);
+  });
+});
+
+describe("parseInlineMarkdownSegments", () => {
+  it("parses bold and code from a real 1.5.7 bullet", () => {
+    const section = extractChangelogSectionForVersion(REAL_CHANGELOG, "1.5.7");
+    const line = changelogBulletLineToText(section.bullets[0]);
+    const segments = parseInlineMarkdownSegments(line);
+    assert.ok(segments.some((s) => s.type === "bold" && s.value === "What's new"));
+    assert.ok(segments.some((s) => s.type === "code" && s.value === "CHANGELOG.md"));
+    const joined = segments.map((s) => s.value).join("");
+    assert.doesNotMatch(joined, /\*\*/);
+    assert.doesNotMatch(joined, /`CHANGELOG/);
+  });
+
+  it("parses https links safely", () => {
+    const segments = parseInlineMarkdownSegments(
+      "See [docs](https://example.com/page) here."
+    );
+    const link = segments.find((s) => s.type === "link");
+    assert.ok(link);
+    assert.equal(link.href, "https://example.com/page");
+    assert.equal(link.value, "docs");
+  });
+
+  it("leaves unknown markdown as plain text", () => {
+    const segments = parseInlineMarkdownSegments("# not a heading");
+    assert.deepEqual(segments, [{ type: "text", value: "# not a heading" }]);
   });
 });

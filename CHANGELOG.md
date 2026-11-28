@@ -6,8 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ## 1.5.7 — 2026-11-28
 
-- Fill tab shows a **What's new** panel with changelog bullets for the current extension version from `CHANGELOG.md` (side panel and popup).
-- Added `changelog-parser.js` with `extractChangelogSectionForVersion` and a minimal Node test runner (`npm test`).
+- Fill tab shows a **What's new** panel with changelog bullets for the current extension version from `CHANGELOG.md` (side panel and popup). The card stays hidden until data loads; missing sections and load errors do not show placeholder text.
+- **Got it** dismiss hides the panel until the next manifest version (`changelogSeenVersion` in `chrome.storage.local`).
+- Changelog bullets render safe inline markdown (`**bold**`, `` `code` ``, `https` links); long lists scroll inside the card.
+- Added `changelog-parser.js` with `extractChangelogSectionForVersion`, inline markdown helpers, and a minimal Node test runner (`npm test`).
 
 ## 1.5.6 — 2026-09-15
 

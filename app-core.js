@@ -122,41 +122,167 @@ function getExtensionVersion() {
   }
 })();
 
-function changelogBulletToText(line) {
-  return String(line || "")
-    .replace(/^\s*-\s+/, "")
-    .trim();
+function appendChangelogMarkdownNodes(parent, text) {
+  const parser =
+    typeof ChangelogParser !== "undefined" ? ChangelogParser : null;
+  const segments =
+    parser && parser.parseInlineMarkdownSegments
+      ? parser.parseInlineMarkdownSegments(text)
+      : [{ type: "text", value: String(text || "") }];
+
+  segments.forEach((seg) => {
+    if (seg.type === "bold") {
+      const el = document.createElement("strong");
+      el.textContent = seg.value;
+      parent.appendChild(el);
+    } else if (seg.type === "code") {
+      const el = document.createElement("code");
+      el.textContent = seg.value;
+      parent.appendChild(el);
+    } else if (seg.type === "link") {
+      const el = document.createElement("a");
+      el.textContent = seg.value;
+      el.href = seg.href;
+      el.rel = "noopener noreferrer";
+      el.target = "_blank";
+      parent.appendChild(el);
+    } else {
+      parent.appendChild(document.createTextNode(seg.value));
+    }
+  });
+}
+
+const VERSION_CHANGELOG_SEEN_KEY = "changelogSeenVersion";
+
+function hideVersionChangelogPanel(panel, listEl) {
+  if (panel) {
+    panel.hidden = true;
+  }
+  if (listEl) {
+    listEl.innerHTML = "";
+    listEl.hidden = true;
+  }
+}
+
+function readChangelogDismissedVersion() {
+  return new Promise((resolve) => {
+    try {
+      if (
+        typeof chrome === "undefined" ||
+        !chrome.storage ||
+        !chrome.storage.local
+      ) {
+        resolve("");
+        return;
+      }
+      chrome.storage.local.get([VERSION_CHANGELOG_SEEN_KEY], (res) => {
+        const v =
+          res && res[VERSION_CHANGELOG_SEEN_KEY]
+            ? String(res[VERSION_CHANGELOG_SEEN_KEY])
+            : "";
+        resolve(v);
+      });
+    } catch (_e) {
+      resolve("");
+    }
+  });
+}
+
+function persistChangelogDismissedVersion(version) {
+  return new Promise((resolve) => {
+    try {
+      if (
+        typeof chrome === "undefined" ||
+        !chrome.storage ||
+        !chrome.storage.local
+      ) {
+        resolve();
+        return;
+      }
+      chrome.storage.local.set({ [VERSION_CHANGELOG_SEEN_KEY]: version }, () =>
+        resolve()
+      );
+    } catch (_e) {
+      resolve();
+    }
+  });
+}
+
+function wireVersionChangelogDismiss(panel, version) {
+  const dismissBtn = document.getElementById("version-changelog-dismiss");
+  if (!dismissBtn || !panel) {
+    return;
+  }
+  dismissBtn.addEventListener("click", async () => {
+    await persistChangelogDismissedVersion(version);
+    hideVersionChangelogPanel(panel, document.getElementById("version-changelog-list"));
+  });
+}
+
+function showVersionChangelogPanel(panel, listEl, section, parser, version) {
+  const versionLabel = document.getElementById("version-changelog-version");
+  if (versionLabel) {
+    versionLabel.textContent = `v${version}`;
+  }
+
+  const toText =
+    parser.changelogBulletLineToText ||
+    ((line) => String(line || "").replace(/^\s*-\s+/, "").trim());
+
+  listEl.innerHTML = "";
+  section.bullets.forEach((bullet) => {
+    const li = document.createElement("li");
+    appendChangelogMarkdownNodes(li, toText(bullet));
+    listEl.appendChild(li);
+  });
+  listEl.hidden = false;
+  panel.hidden = false;
+  wireVersionChangelogDismiss(panel, version);
 }
 
 async function initVersionChangelogPanel() {
   const panel = document.getElementById("version-changelog-panel");
   const listEl = document.getElementById("version-changelog-list");
-  const emptyEl = document.getElementById("version-changelog-empty");
   const versionLabel = document.getElementById("version-changelog-version");
-  if (!panel || !listEl || !emptyEl) {
+  if (!panel || !listEl) {
     return;
   }
 
-  const version = getExtensionVersion();
-  if (versionLabel) {
-    versionLabel.textContent = version ? `v${version}` : "this version";
-  }
-
-  const showEmpty = (message) => {
-    listEl.innerHTML = "";
-    listEl.style.display = "none";
-    emptyEl.textContent = message;
-    emptyEl.style.display = "block";
-  };
+  panel.hidden = true;
+  listEl.hidden = true;
 
   const parser =
     typeof ChangelogParser !== "undefined" ? ChangelogParser : null;
-  if (!version || !parser || !parser.extractChangelogSectionForVersion) {
-    showEmpty("No changelog entry for this version.");
+  const version = getExtensionVersion();
+  if (
+    !version ||
+    !parser ||
+    !parser.extractChangelogSectionForVersion ||
+    typeof chrome === "undefined" ||
+    !chrome.runtime ||
+    !chrome.runtime.getURL
+  ) {
+    if (!version) {
+      console.warn("[changelog] No manifest version; panel hidden.");
+    }
+    hideVersionChangelogPanel(panel, listEl);
     return;
   }
 
+  if (versionLabel) {
+    versionLabel.textContent = `v${version}`;
+  }
+
   try {
+    const dismissedVersion = await readChangelogDismissedVersion();
+    if (
+      parser.shouldPromptVersionChangelog &&
+      !parser.shouldPromptVersionChangelog(version, dismissedVersion)
+    ) {
+      hideVersionChangelogPanel(panel, listEl);
+      return;
+    }
+
     const url = chrome.runtime.getURL("CHANGELOG.md");
     const res = await fetch(url);
     if (!res.ok) {
@@ -165,27 +291,21 @@ async function initVersionChangelogPanel() {
     const text = await res.text();
     const section = parser.extractChangelogSectionForVersion(text, version);
 
-    if (section.found && section.bullets.length > 0) {
-      listEl.innerHTML = "";
-      section.bullets.forEach((bullet) => {
-        const li = document.createElement("li");
-        li.textContent = changelogBulletToText(bullet);
-        listEl.appendChild(li);
-      });
-      listEl.style.display = "block";
-      emptyEl.style.display = "none";
-      emptyEl.textContent = "";
+    if (
+      !parser.shouldShowVersionChangelog ||
+      !parser.shouldShowVersionChangelog(section)
+    ) {
+      if (!section.found) {
+        console.warn(`[changelog] No section for version ${version}; panel hidden.`);
+      }
+      hideVersionChangelogPanel(panel, listEl);
       return;
     }
 
-    if (section.found && section.body.trim()) {
-      showEmpty(section.body.trim());
-      return;
-    }
-
-    showEmpty("No changelog entry for this version.");
-  } catch (_e) {
-    showEmpty("Could not load changelog.");
+    showVersionChangelogPanel(panel, listEl, section, parser, version);
+  } catch (err) {
+    console.warn("[changelog] Could not load CHANGELOG.md; panel hidden.", err);
+    hideVersionChangelogPanel(panel, listEl);
   }
 }
 

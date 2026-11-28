@@ -16,12 +16,12 @@ Short description: The side panel header badge shows the current extension versi
 
 ### Feature: Version changelog on Fill tab
 
-Short description: The Fill tab shows a **What's new in vX.Y.Z** panel with bullet points from the matching `## X.Y.Z` section of `CHANGELOG.md` for the manifest version. The same panel appears in popup mode.
+Short description: The Fill tab shows a **What's new in vX.Y.Z** card with bullet points from the matching `## X.Y.Z — date` section of `CHANGELOG.md` for the manifest version (side panel and popup). The card stays hidden until changelog data loads, is fully hidden when there is no section or fetch fails, supports **Got it** dismiss per version (`changelogSeenVersion` in `chrome.storage.local`), renders basic inline markdown (`**bold**`, `` `code` ``, links), and scrolls inside the list when it exceeds ~120px height.
 
-- [ ] Open the side panel Fill tab and confirm a **What's new in v&lt;version&gt;** block appears below the fill stats (above **Toolbar UI**), where `<version>` matches `manifest.json`.
-- [ ] With a version that has a changelog section (e.g. the current release), confirm the listed bullets match the `-` items under that version heading in `CHANGELOG.md` (not the full file).
-- [ ] Temporarily set `manifest.json` `version` to a number with no `##` section in `CHANGELOG.md`, reload the extension, and confirm the panel shows a short message such as **No changelog entry for this version.** without errors in the panel console.
-- [ ] Open popup mode and confirm the same **What's new** panel appears on the Fill tab with consistent content.
+- [ ] Open the side panel Fill tab and confirm **What's new in v&lt;version&gt;** appears below fill stats (above **Toolbar UI**) only after load, with `<version>` matching `manifest.json` and bullets matching `CHANGELOG.md` for that version (markdown rendered, not raw `**` / backticks).
+- [ ] Click **Got it**, reload the panel, and confirm the changelog card stays hidden until `manifest.json` `version` changes.
+- [ ] Temporarily set `manifest.json` `version` to a number with no `##` section in `CHANGELOG.md`, reload, and confirm the changelog card is **not** shown (no empty placeholder).
+- [ ] Open popup mode and confirm the same behavior and content on the Fill tab; with many long bullets, confirm the list scrolls inside the card without pushing **Toolbar UI** off-screen.
 
 ### Feature: Active Tab URL in Header
 
