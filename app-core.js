@@ -97,20 +97,99 @@ async function sendToContent(msg) {
   );
 }
 
+function getExtensionVersion() {
+  try {
+    const manifest =
+      chrome.runtime && chrome.runtime.getManifest
+        ? chrome.runtime.getManifest()
+        : null;
+    return manifest && manifest.version ? String(manifest.version) : "";
+  } catch (_e) {
+    return "";
+  }
+}
+
 // Set version badge from manifest version
 (function updateVersionBadge() {
   try {
-    const manifest = chrome.runtime && chrome.runtime.getManifest
-      ? chrome.runtime.getManifest()
-      : null;
+    const version = getExtensionVersion();
     const badge = document.querySelector(".badge");
-    if (badge && manifest && manifest.version) {
-      badge.textContent = `v${manifest.version}`;
+    if (badge && version) {
+      badge.textContent = `v${version}`;
     }
   } catch (_e) {
     // Ignore; badge will just keep its static text.
   }
 })();
+
+function changelogBulletToText(line) {
+  return String(line || "")
+    .replace(/^\s*-\s+/, "")
+    .trim();
+}
+
+async function initVersionChangelogPanel() {
+  const panel = document.getElementById("version-changelog-panel");
+  const listEl = document.getElementById("version-changelog-list");
+  const emptyEl = document.getElementById("version-changelog-empty");
+  const versionLabel = document.getElementById("version-changelog-version");
+  if (!panel || !listEl || !emptyEl) {
+    return;
+  }
+
+  const version = getExtensionVersion();
+  if (versionLabel) {
+    versionLabel.textContent = version ? `v${version}` : "this version";
+  }
+
+  const showEmpty = (message) => {
+    listEl.innerHTML = "";
+    listEl.style.display = "none";
+    emptyEl.textContent = message;
+    emptyEl.style.display = "block";
+  };
+
+  const parser =
+    typeof ChangelogParser !== "undefined" ? ChangelogParser : null;
+  if (!version || !parser || !parser.extractChangelogSectionForVersion) {
+    showEmpty("No changelog entry for this version.");
+    return;
+  }
+
+  try {
+    const url = chrome.runtime.getURL("CHANGELOG.md");
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`changelog fetch ${res.status}`);
+    }
+    const text = await res.text();
+    const section = parser.extractChangelogSectionForVersion(text, version);
+
+    if (section.found && section.bullets.length > 0) {
+      listEl.innerHTML = "";
+      section.bullets.forEach((bullet) => {
+        const li = document.createElement("li");
+        li.textContent = changelogBulletToText(bullet);
+        listEl.appendChild(li);
+      });
+      listEl.style.display = "block";
+      emptyEl.style.display = "none";
+      emptyEl.textContent = "";
+      return;
+    }
+
+    if (section.found && section.body.trim()) {
+      showEmpty(section.body.trim());
+      return;
+    }
+
+    showEmpty("No changelog entry for this version.");
+  } catch (_e) {
+    showEmpty("Could not load changelog.");
+  }
+}
+
+initVersionChangelogPanel();
 
 let lastFocusedTemplateInput = null;
 let customVarsCache = [];

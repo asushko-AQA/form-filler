@@ -423,6 +423,25 @@
     .ui-mode-toggle.is-popup .ui-mode-knob {
       transform: translateX(22px);
     }
+
+    .version-changelog {
+      margin-bottom: 14px;
+      margin-top: 0;
+    }
+    .version-changelog ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      list-style: disc;
+    }
+    .version-changelog li {
+      margin-bottom: 4px;
+      line-height: 1.45;
+    }
+    .version-changelog-empty {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -439,7 +458,7 @@
       <div class="subtitle" id="active-tab-url" title="">Open a web page…</div>
     </div>
   </div>
-  <span class="badge">v1.5.6</span>
+  <span class="badge">v1.5.7</span>
 </div>
 
 <div class="tabs">
@@ -470,6 +489,14 @@
       <div class="stat-num" id="stat-total">–</div>
       <div class="stat-label">Total</div>
     </div>
+  </div>
+
+  <div class="hint version-changelog" id="version-changelog-panel">
+    <div class="section-title" style="margin-bottom:6px;text-transform:none;letter-spacing:0;">
+      What's new in <span id="version-changelog-version">this version</span>
+    </div>
+    <ul id="version-changelog-list" style="display:none;"></ul>
+    <p id="version-changelog-empty" class="version-changelog-empty" style="display:none;"></p>
   </div>
 
   <div class="section-title" style="margin-bottom:8px">Toolbar UI</div>
@@ -645,6 +672,7 @@
 
 <script src="context-matcher.js"></script>
 <script src="storage-context.js"></script>
+<script src="changelog-parser.js"></script>
 <script src="app-core.js"></script>
 </body>
 </html>

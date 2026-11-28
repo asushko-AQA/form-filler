@@ -14,6 +14,15 @@ Short description: The side panel header badge shows the current extension versi
 - [ ] Change the `version` in `manifest.json`, reload the extension in `chrome://extensions`, reopen the side panel, and verify the header badge updates to show the new `v<version>` value.
 - [ ] Click the version badge in the side panel header and confirm that nothing happens (no navigation, no new tabs, and no visible state change apart from normal focus behavior).
 
+### Feature: Version changelog on Fill tab
+
+Short description: The Fill tab shows a **What's new in vX.Y.Z** panel with bullet points from the matching `## X.Y.Z` section of `CHANGELOG.md` for the manifest version. The same panel appears in popup mode.
+
+- [ ] Open the side panel Fill tab and confirm a **What's new in v&lt;version&gt;** block appears below the fill stats (above **Toolbar UI**), where `<version>` matches `manifest.json`.
+- [ ] With a version that has a changelog section (e.g. the current release), confirm the listed bullets match the `-` items under that version heading in `CHANGELOG.md` (not the full file).
+- [ ] Temporarily set `manifest.json` `version` to a number with no `##` section in `CHANGELOG.md`, reload the extension, and confirm the panel shows a short message such as **No changelog entry for this version.** without errors in the panel console.
+- [ ] Open popup mode and confirm the same **What's new** panel appears on the Fill tab with consistent content.
+
 ### Feature: Active Tab URL in Header
 
 Short description: The side panel header subtitle shows a truncated label for the active browser tab and updates when tabs change.
