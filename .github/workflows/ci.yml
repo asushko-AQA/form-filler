@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate manifest.json
+        run: python3 -m json.tool manifest.json > /dev/null
+
+      - name: Check files listed in manifest exist
+        run: |
+          python3 <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          missing = []
+
+          def check(path):
+              if path and not Path(path).is_file():
+                  missing.append(path)
+
+          background = manifest.get("background") or {}
+          check(background.get("service_worker"))
+
+          default_icon = (manifest.get("action") or {}).get("default_icon") or {}
+          if isinstance(default_icon, str):
+              check(default_icon)
+          else:
+              for path in default_icon.values():
+                  check(path)
+
+          for path in (manifest.get("icons") or {}).values():
+              check(path)
+
+          check((manifest.get("side_panel") or {}).get("default_path"))
+          check((manifest.get("action") or {}).get("default_popup"))
+
+          for script in manifest.get("content_scripts") or []:
+              for path in script.get("js") or []:
+                  check(path)
+              for path in script.get("css") or []:
+                  check(path)
+
+          if missing:
+              raise SystemExit(
+                  "Missing files referenced by manifest.json:\n" + "\n".join(missing)
+              )
+          print("All manifest-referenced files exist.")
+          PY
