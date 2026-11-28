@@ -219,6 +219,29 @@ function wireVersionChangelogDismiss(panel, version) {
   });
 }
 
+function updateVersionChangelogListScrollFade(listEl) {
+  const wrap = listEl && listEl.closest(".version-changelog__list-wrap");
+  if (!wrap || !listEl) {
+    return;
+  }
+  const apply = () => {
+    const overflow = listEl.scrollHeight > listEl.clientHeight + 1;
+    const atEnd =
+      listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 2;
+    wrap.classList.toggle("is-scrollable", overflow && !atEnd);
+  };
+  apply();
+  if (listEl.dataset.scrollFadeBound === "1") {
+    return;
+  }
+  listEl.dataset.scrollFadeBound = "1";
+  listEl.addEventListener("scroll", apply, { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(apply);
+    ro.observe(listEl);
+  }
+}
+
 function showVersionChangelogPanel(panel, listEl, section, parser, version) {
   const versionLabel = document.getElementById("version-changelog-version");
   if (versionLabel) {
@@ -237,6 +260,7 @@ function showVersionChangelogPanel(panel, listEl, section, parser, version) {
   });
   listEl.hidden = false;
   panel.hidden = false;
+  updateVersionChangelogListScrollFade(listEl);
   wireVersionChangelogDismiss(panel, version);
 }
 

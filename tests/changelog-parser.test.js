@@ -72,10 +72,12 @@ describe("extractChangelogSectionForVersion", () => {
   it("parses the real CHANGELOG.md heading format (em dash date)", () => {
     const result = extractChangelogSectionForVersion(REAL_CHANGELOG, "1.5.7");
     assert.equal(result.found, true);
-    assert.ok(result.bullets.length >= 1);
+    assert.equal(result.bullets.length, 2);
     const text = changelogBulletLineToText(result.bullets[0]);
     assert.match(text, /What's new/);
-    assert.match(text, /CHANGELOG\.md/);
+    assert.match(text, /Fill tab/);
+    const second = changelogBulletLineToText(result.bullets[1]);
+    assert.match(second, /Got it/);
   });
 });
 
@@ -105,15 +107,20 @@ describe("shouldPromptVersionChangelog", () => {
 });
 
 describe("parseInlineMarkdownSegments", () => {
-  it("parses bold and code from a real 1.5.7 bullet", () => {
+  it("parses bold from a real 1.5.7 bullet", () => {
     const section = extractChangelogSectionForVersion(REAL_CHANGELOG, "1.5.7");
     const line = changelogBulletLineToText(section.bullets[0]);
     const segments = parseInlineMarkdownSegments(line);
     assert.ok(segments.some((s) => s.type === "bold" && s.value === "What's new"));
-    assert.ok(segments.some((s) => s.type === "code" && s.value === "CHANGELOG.md"));
     const joined = segments.map((s) => s.value).join("");
     assert.doesNotMatch(joined, /\*\*/);
-    assert.doesNotMatch(joined, /`CHANGELOG/);
+  });
+
+  it("parses inline code in changelog bullets", () => {
+    const segments = parseInlineMarkdownSegments("Packaged `CHANGELOG.md` file.");
+    assert.ok(
+      segments.some((s) => s.type === "code" && s.value === "CHANGELOG.md")
+    );
   });
 
   it("parses https links safely", () => {

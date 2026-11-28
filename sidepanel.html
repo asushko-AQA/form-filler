@@ -447,18 +447,34 @@
     .version-changelog__dismiss {
       flex-shrink: 0;
       font-size: 11px;
-      font-weight: 500;
-      color: var(--muted);
-      background: transparent;
-      border: 1px solid var(--border);
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface2);
+      border: 1px solid color-mix(in srgb, var(--border) 70%, var(--text) 30%);
       border-radius: 6px;
       padding: 2px 8px;
       cursor: pointer;
       line-height: 1.3;
     }
     .version-changelog__dismiss:hover {
-      color: var(--text);
       border-color: var(--accent);
+    }
+    .version-changelog__dismiss:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .version-changelog__list-wrap {
+      position: relative;
+    }
+    .version-changelog__list-wrap.is-scrollable::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 16px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--surface));
     }
     .version-changelog__list {
       margin: 0;
@@ -554,12 +570,14 @@
         aria-label="Dismiss what's new"
       >Got it</button>
     </div>
-    <ul
-      id="version-changelog-list"
-      class="version-changelog__list"
-      aria-live="polite"
-      hidden
-    ></ul>
+    <div class="version-changelog__list-wrap">
+      <ul
+        id="version-changelog-list"
+        class="version-changelog__list"
+        aria-live="polite"
+        hidden
+      ></ul>
+    </div>
   </section>
 
   <div class="section-title" style="margin-bottom:8px">Toolbar UI</div>
