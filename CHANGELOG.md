@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased 1.x.x] — started 2026-03-09
 
+## 1.5.7 — 2026-11-28
+
+- The Fill tab now shows **What's new** for the current version (popup and side panel), loaded from packaged `CHANGELOG.md` without exposing it to web pages via `web_accessible_resources`.
+- Click **Got it** to hide it until the next update.
+
 ## 1.5.6 — 2026-09-15
 
 - Import configuration accepts a JSON file (upload icon inside the JSON field, or drag-and-drop) in addition to pasting JSON text. The in-field icon hides once JSON is pasted or loaded; hover shows a **Choose JSON file** tooltip. Pattern and match mode are prefilled from the file when present.

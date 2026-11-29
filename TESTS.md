@@ -14,6 +14,17 @@ Short description: The side panel header badge shows the current extension versi
 - [ ] Change the `version` in `manifest.json`, reload the extension in `chrome://extensions`, reopen the side panel, and verify the header badge updates to show the new `v<version>` value.
 - [ ] Click the version badge in the side panel header and confirm that nothing happens (no navigation, no new tabs, and no visible state change apart from normal focus behavior).
 
+### Feature: Version changelog on Fill tab
+
+Short description: The Fill tab shows a **What's new in vX.Y.Z** card with bullet points from the matching `## X.Y.Z — date` section of `CHANGELOG.md` for the manifest version (side panel and popup). The card stays hidden until changelog data loads, is fully hidden when there is no section or fetch fails, supports **Got it** dismiss per version (`changelogSeenVersion` in `chrome.storage.local`), renders basic inline markdown (`**bold**`, `` `code` ``, links), and scrolls inside the list when it exceeds ~120px height.
+
+- [ ] Open the side panel Fill tab and confirm **What's new in v&lt;version&gt;** appears below fill stats (above **Toolbar UI**) only after load, with `<version>` matching `manifest.json` and bullets matching `CHANGELOG.md` for that version (markdown rendered, not raw `**` / backticks).
+- [ ] Click **Got it**, reload the panel, and confirm the changelog card stays hidden until `manifest.json` `version` changes.
+- [ ] Temporarily set `manifest.json` `version` to a number with no `##` section in `CHANGELOG.md`, reload, and confirm the changelog card is **not** shown (no empty placeholder).
+- [ ] Open popup mode and confirm the same behavior and content on the Fill tab; with many long bullets, confirm the list scrolls inside the card without pushing **Toolbar UI** off-screen.
+
+**Automated (privacy / regression):** `npm run test:e2e` (Playwright + `xvfb-run`) asserts `CHANGELOG.md` is **not** in `web_accessible_resources`, that `fetch(chrome-extension://<id>/CHANGELOG.md)` from `https://example.com` does not return changelog text, and that popup and side panel still show **What's new** via `chrome.runtime.getURL`. Unit/parser tests: `npm test`.
+
 ### Feature: Active Tab URL in Header
 
 Short description: The side panel header subtitle shows a truncated label for the active browser tab and updates when tabs change.

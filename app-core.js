@@ -97,20 +97,243 @@ async function sendToContent(msg) {
   );
 }
 
+function getExtensionVersion() {
+  try {
+    const manifest =
+      chrome.runtime && chrome.runtime.getManifest
+        ? chrome.runtime.getManifest()
+        : null;
+    return manifest && manifest.version ? String(manifest.version) : "";
+  } catch (_e) {
+    return "";
+  }
+}
+
 // Set version badge from manifest version
 (function updateVersionBadge() {
   try {
-    const manifest = chrome.runtime && chrome.runtime.getManifest
-      ? chrome.runtime.getManifest()
-      : null;
+    const version = getExtensionVersion();
     const badge = document.querySelector(".badge");
-    if (badge && manifest && manifest.version) {
-      badge.textContent = `v${manifest.version}`;
+    if (badge && version) {
+      badge.textContent = `v${version}`;
     }
   } catch (_e) {
     // Ignore; badge will just keep its static text.
   }
 })();
+
+function appendChangelogMarkdownNodes(parent, text) {
+  const parser =
+    typeof ChangelogParser !== "undefined" ? ChangelogParser : null;
+  const segments =
+    parser && parser.parseInlineMarkdownSegments
+      ? parser.parseInlineMarkdownSegments(text)
+      : [{ type: "text", value: String(text || "") }];
+
+  segments.forEach((seg) => {
+    if (seg.type === "bold") {
+      const el = document.createElement("strong");
+      el.textContent = seg.value;
+      parent.appendChild(el);
+    } else if (seg.type === "code") {
+      const el = document.createElement("code");
+      el.textContent = seg.value;
+      parent.appendChild(el);
+    } else if (seg.type === "link") {
+      const el = document.createElement("a");
+      el.textContent = seg.value;
+      el.href = seg.href;
+      el.rel = "noopener noreferrer";
+      el.target = "_blank";
+      parent.appendChild(el);
+    } else {
+      parent.appendChild(document.createTextNode(seg.value));
+    }
+  });
+}
+
+const VERSION_CHANGELOG_SEEN_KEY = "changelogSeenVersion";
+
+function hideVersionChangelogPanel(panel, listEl) {
+  if (panel) {
+    panel.hidden = true;
+  }
+  if (listEl) {
+    listEl.innerHTML = "";
+    listEl.hidden = true;
+  }
+}
+
+function readChangelogDismissedVersion() {
+  return new Promise((resolve) => {
+    try {
+      if (
+        typeof chrome === "undefined" ||
+        !chrome.storage ||
+        !chrome.storage.local
+      ) {
+        resolve("");
+        return;
+      }
+      chrome.storage.local.get([VERSION_CHANGELOG_SEEN_KEY], (res) => {
+        const v =
+          res && res[VERSION_CHANGELOG_SEEN_KEY]
+            ? String(res[VERSION_CHANGELOG_SEEN_KEY])
+            : "";
+        resolve(v);
+      });
+    } catch (_e) {
+      resolve("");
+    }
+  });
+}
+
+function persistChangelogDismissedVersion(version) {
+  return new Promise((resolve) => {
+    try {
+      if (
+        typeof chrome === "undefined" ||
+        !chrome.storage ||
+        !chrome.storage.local
+      ) {
+        resolve();
+        return;
+      }
+      chrome.storage.local.set({ [VERSION_CHANGELOG_SEEN_KEY]: version }, () =>
+        resolve()
+      );
+    } catch (_e) {
+      resolve();
+    }
+  });
+}
+
+function wireVersionChangelogDismiss(panel, version) {
+  const dismissBtn = document.getElementById("version-changelog-dismiss");
+  if (!dismissBtn || !panel) {
+    return;
+  }
+  dismissBtn.addEventListener("click", async () => {
+    await persistChangelogDismissedVersion(version);
+    hideVersionChangelogPanel(panel, document.getElementById("version-changelog-list"));
+  });
+}
+
+function updateVersionChangelogListScrollFade(listEl) {
+  const wrap = listEl && listEl.closest(".version-changelog__list-wrap");
+  if (!wrap || !listEl) {
+    return;
+  }
+  const apply = () => {
+    const overflow = listEl.scrollHeight > listEl.clientHeight + 1;
+    const atEnd =
+      listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 2;
+    wrap.classList.toggle("is-scrollable", overflow && !atEnd);
+  };
+  apply();
+  if (listEl.dataset.scrollFadeBound === "1") {
+    return;
+  }
+  listEl.dataset.scrollFadeBound = "1";
+  listEl.addEventListener("scroll", apply, { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(apply);
+    ro.observe(listEl);
+  }
+}
+
+function showVersionChangelogPanel(panel, listEl, section, parser, version) {
+  const versionLabel = document.getElementById("version-changelog-version");
+  if (versionLabel) {
+    versionLabel.textContent = `v${version}`;
+  }
+
+  const toText =
+    parser.changelogBulletLineToText ||
+    ((line) => String(line || "").replace(/^\s*-\s+/, "").trim());
+
+  listEl.innerHTML = "";
+  section.bullets.forEach((bullet) => {
+    const li = document.createElement("li");
+    appendChangelogMarkdownNodes(li, toText(bullet));
+    listEl.appendChild(li);
+  });
+  listEl.hidden = false;
+  panel.hidden = false;
+  updateVersionChangelogListScrollFade(listEl);
+  wireVersionChangelogDismiss(panel, version);
+}
+
+async function initVersionChangelogPanel() {
+  const panel = document.getElementById("version-changelog-panel");
+  const listEl = document.getElementById("version-changelog-list");
+  const versionLabel = document.getElementById("version-changelog-version");
+  if (!panel || !listEl) {
+    return;
+  }
+
+  panel.hidden = true;
+  listEl.hidden = true;
+
+  const parser =
+    typeof ChangelogParser !== "undefined" ? ChangelogParser : null;
+  const version = getExtensionVersion();
+  if (
+    !version ||
+    !parser ||
+    !parser.extractChangelogSectionForVersion ||
+    typeof chrome === "undefined" ||
+    !chrome.runtime ||
+    !chrome.runtime.getURL
+  ) {
+    if (!version) {
+      console.warn("[changelog] No manifest version; panel hidden.");
+    }
+    hideVersionChangelogPanel(panel, listEl);
+    return;
+  }
+
+  if (versionLabel) {
+    versionLabel.textContent = `v${version}`;
+  }
+
+  try {
+    const dismissedVersion = await readChangelogDismissedVersion();
+    if (
+      parser.shouldPromptVersionChangelog &&
+      !parser.shouldPromptVersionChangelog(version, dismissedVersion)
+    ) {
+      hideVersionChangelogPanel(panel, listEl);
+      return;
+    }
+
+    const url = chrome.runtime.getURL("CHANGELOG.md");
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`changelog fetch ${res.status}`);
+    }
+    const text = await res.text();
+    const section = parser.extractChangelogSectionForVersion(text, version);
+
+    if (
+      !parser.shouldShowVersionChangelog ||
+      !parser.shouldShowVersionChangelog(section)
+    ) {
+      if (!section.found) {
+        console.warn(`[changelog] No section for version ${version}; panel hidden.`);
+      }
+      hideVersionChangelogPanel(panel, listEl);
+      return;
+    }
+
+    showVersionChangelogPanel(panel, listEl, section, parser, version);
+  } catch (err) {
+    console.warn("[changelog] Could not load CHANGELOG.md; panel hidden.", err);
+    hideVersionChangelogPanel(panel, listEl);
+  }
+}
+
+initVersionChangelogPanel();
 
 let lastFocusedTemplateInput = null;
 let customVarsCache = [];
