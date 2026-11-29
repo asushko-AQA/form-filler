@@ -23,6 +23,8 @@ Short description: The Fill tab shows a **What's new in vX.Y.Z** card with bulle
 - [ ] Temporarily set `manifest.json` `version` to a number with no `##` section in `CHANGELOG.md`, reload, and confirm the changelog card is **not** shown (no empty placeholder).
 - [ ] Open popup mode and confirm the same behavior and content on the Fill tab; with many long bullets, confirm the list scrolls inside the card without pushing **Toolbar UI** off-screen.
 
+**Automated (privacy / regression):** `npm run test:e2e` (Playwright + `xvfb-run`) asserts `CHANGELOG.md` is **not** in `web_accessible_resources`, that `fetch(chrome-extension://<id>/CHANGELOG.md)` from `https://example.com` does not return changelog text, and that popup and side panel still show **What's new** via `chrome.runtime.getURL`. Unit/parser tests: `npm test`.
+
 ### Feature: Active Tab URL in Header
 
 Short description: The side panel header subtitle shows a truncated label for the active browser tab and updates when tabs change.

@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ## 1.5.7 — 2026-11-28
 
-- The Fill tab now shows **What's new** for the current version.
+- The Fill tab now shows **What's new** for the current version (popup and side panel), loaded from packaged `CHANGELOG.md` without exposing it to web pages via `web_accessible_resources`.
 - Click **Got it** to hide it until the next update.
 
 ## 1.5.6 — 2026-09-15
