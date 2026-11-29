@@ -36,5 +36,24 @@ describe("Custom tab address locale UI markup", () => {
       const html = fs.readFileSync(path.join(repoRoot, file), "utf8");
       assert.match(html, /\.custom-var-error[\s\S]*color:\s*#f97373/);
     });
+
+    it(`${file} invalid locale hint uses aria-live polite`, () => {
+      const html = fs.readFileSync(path.join(repoRoot, file), "utf8");
+      assert.match(
+        html,
+        /id="address-locale-migrate-hint"[^>]*aria-live="polite"/
+      );
+    });
   }
+
+  it("app-core links migrate hint to select with aria-describedby only when shown", () => {
+    const js = fs.readFileSync(path.join(repoRoot, "app-core.js"), "utf8");
+    assert.match(js, /setAddressLocaleMigrateHint/);
+    assert.match(
+      js,
+      /setAttribute\("aria-describedby", ADDRESS_LOCALE_MIGRATE_HINT_ID\)/
+    );
+    assert.match(js, /removeAttribute\("aria-describedby"\)/);
+    assert.match(js, /ADDRESS_LOCALE_MIGRATE_HINT_ID\s*=\s*"address-locale-migrate-hint"/);
+  });
 });

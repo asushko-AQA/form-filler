@@ -246,9 +246,33 @@ function bindCustomVarTypeValueControls(typeSelect, valueInput, localeSelect, va
   return sync;
 }
 
+const ADDRESS_LOCALE_MIGRATE_HINT_ID = "address-locale-migrate-hint";
+
+function setAddressLocaleMigrateHint(show, message) {
+  const migrateHint = document.getElementById(ADDRESS_LOCALE_MIGRATE_HINT_ID);
+  const barSelect = document.getElementById("address-locale-select");
+  if (!migrateHint) return;
+  if (show && message) {
+    migrateHint.textContent = message;
+    migrateHint.style.display = "";
+    if (barSelect) {
+      barSelect.setAttribute("aria-describedby", ADDRESS_LOCALE_MIGRATE_HINT_ID);
+    }
+  } else {
+    migrateHint.textContent = "";
+    migrateHint.style.display = "none";
+    if (barSelect) {
+      barSelect.removeAttribute("aria-describedby");
+    }
+  }
+}
+
+function formatAddressLocaleMigrateMessage(previous) {
+  return `Invalid stored locale “${previous}” was reset to Random.`;
+}
+
 function syncAddressLocaleBarFromVars(mergedVars) {
   const barSelect = document.getElementById("address-locale-select");
-  const migrateHint = document.getElementById("address-locale-migrate-hint");
   if (!barSelect) return;
   const localeVar =
     (mergedVars || []).find((v) => v && v.key === "addressLocale") ||
@@ -257,14 +281,10 @@ function syncAddressLocaleBarFromVars(mergedVars) {
   const { value, migrated, previous } = sanitizeAddressLocaleValue(raw);
   barSelect.innerHTML = addressLocaleOptionsHtml(value);
   barSelect.value = value;
-  if (migrateHint) {
-    if (migrated && previous) {
-      migrateHint.textContent = `Invalid stored locale “${previous}” was reset to Random.`;
-      migrateHint.style.display = "";
-    } else {
-      migrateHint.textContent = "";
-      migrateHint.style.display = "none";
-    }
+  if (migrated && previous) {
+    setAddressLocaleMigrateHint(true, formatAddressLocaleMigrateMessage(previous));
+  } else {
+    setAddressLocaleMigrateHint(false);
   }
 }
 
@@ -903,11 +923,10 @@ function renderCustomVars(vars) {
   const mergedVars = mergeAddressLocaleFromBar(baseMerged);
   customVarsCache = mergedVars;
   if (addressLocaleMigratePrevious) {
-    const migrateHint = document.getElementById("address-locale-migrate-hint");
-    if (migrateHint) {
-      migrateHint.textContent = `Invalid stored locale “${addressLocaleMigratePrevious}” was reset to Random.`;
-      migrateHint.style.display = "";
-    }
+    setAddressLocaleMigrateHint(
+      true,
+      formatAddressLocaleMigrateMessage(addressLocaleMigratePrevious)
+    );
   }
 
   const typeLabel = customVarTypeLabel;
@@ -2768,11 +2787,7 @@ if (contextMatchModeInput) {
           localeEl.value = addressLocaleBar.value;
         }
       });
-      const migrateHint = document.getElementById("address-locale-migrate-hint");
-      if (migrateHint) {
-        migrateHint.textContent = "";
-        migrateHint.style.display = "none";
-      }
+      setAddressLocaleMigrateHint(false);
       saveCustomSetup(false);
     });
   }
