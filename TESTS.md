@@ -334,6 +334,16 @@ Use this checklist when making changes to core form‑filling logic in `content.
   - [ ] Second pass reliably retries only initially empty fields that remain present and can now be filled.
   - [ ] Final failures are logged with selectors/reasons and are counted as **skipped**, not silently ignored or mis‑counted as filled.
 
+### Feature: Locale-coherent address variables (US / BY / PL)
+
+Short description: Custom variables can emit a full, locale-matching address (street, city, region, postal, country) for US, Belarus, and Poland. Field-hint patterns include `oblast`, `województwo`, `kod pocztowy`, and `индекс`.
+
+- [ ] On the **Custom** tab, set `addressLocale` type **Address locale** to `BY` and add rules `{{addressStreet}}`, `{{addressCity}}`, `{{addressRegion}}`, `{{addressPostal}}` mapped to the built-in `randomAddress*` variables.
+- [ ] On a form with `data-automation-id` values such as `shipping_street`, `city`, `oblast`, and `индекс`, run **Fill** and confirm all values belong to one Belarus preset (e.g. Минск + 6-digit postal), not mixed with US data.
+- [ ] Repeat with `addressLocale` = `PL` on fields `addr_wojewodztwo` and `kod_pocztowy`; confirm Warsaw/Kraków-style data and `00-001` style codes.
+- [ ] With `addressLocale` = `US` (or default random only hitting US presets), confirm `state` and `zip` fields still fill US abbreviations and ZIP codes as before.
+- [ ] In the **Fields** tab, scan IDs containing `oblast`, `wojew`, `pocztowy`, or `индекс` and confirm the “known” indicator (colored dot) appears.
+
 ## Tester Rules
 
 - **Keep coverage aligned with code and UI**: When features or flows change in `popup.html`, `sidepanel.html`, `app-core.js`, `content.js`, or `manifest.json`, update or add the corresponding feature sections and checklists in this document.

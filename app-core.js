@@ -125,7 +125,48 @@ const DEFAULT_CUSTOM_VARS = [
   { key: "randomFirstName", type: "randomFirstName", value: "" },
   { key: "randomLastName", type: "randomLastName", value: "" },
   { key: "timestamp", type: "timestamp", value: "" },
+  { key: "addressLocale", type: "addressLocale", value: "random" },
+  { key: "addressStreet", type: "randomAddressStreet", value: "" },
+  { key: "addressCity", type: "randomAddressCity", value: "" },
+  { key: "addressRegion", type: "randomAddressRegion", value: "" },
+  { key: "addressPostal", type: "randomAddressPostal", value: "" },
+  { key: "addressCountry", type: "randomAddressCountry", value: "" },
 ];
+
+const CUSTOM_VAR_TYPE_OPTIONS = [
+  ["manual", "Manual value"],
+  ["randomFirstName", "Random first name"],
+  ["randomLastName", "Random last name"],
+  ["timestamp", "Timestamp"],
+  ["addressLocale", "Address locale (US / BY / PL / random)"],
+  ["randomAddressStreet", "Random address — street"],
+  ["randomAddressCity", "Random address — city"],
+  ["randomAddressRegion", "Random address — region / state"],
+  ["randomAddressPostal", "Random address — postal / ZIP"],
+  ["randomAddressCountry", "Random address — country"],
+];
+
+function customVarTypeSelectHtml() {
+  return CUSTOM_VAR_TYPE_OPTIONS.map(
+    ([value, label]) => `<option value="${value}">${label}</option>`
+  ).join("");
+}
+
+function customVarTypeLabel(type) {
+  const match = CUSTOM_VAR_TYPE_OPTIONS.find(([value]) => value === type);
+  return match ? match[1] : "Manual value";
+}
+
+function customVarShowsValueInput(type) {
+  return type === "manual" || type === "addressLocale";
+}
+
+function customVarValuePlaceholder(type) {
+  if (type === "addressLocale") {
+    return "US, BY, PL, or random";
+  }
+  return "Manual value (for Manual type)";
+}
 
 function hideAllOptionMenus() {
   const menus = document.querySelectorAll(".options-menu");
@@ -728,15 +769,7 @@ function renderCustomVars(vars) {
   const mergedVars = Object.values(mergedByKey);
   customVarsCache = mergedVars;
 
-  const typeLabel = (type) => {
-    switch (type) {
-      case "randomFirstName": return "Random first name";
-      case "randomLastName":  return "Random last name";
-      case "timestamp":       return "Timestamp";
-      case "manual":
-      default:                return "Manual value";
-    }
-  };
+  const typeLabel = customVarTypeLabel;
 
   // Rows: only user-defined vars (no defaults here)
   const rowsToRender = userVars.length ? userVars : [{ key: "", type: "manual", value: "" }];
@@ -754,25 +787,22 @@ function renderCustomVars(vars) {
 
     const typeSelect = document.createElement("select");
     typeSelect.className = "config-input custom-var-type";
-    typeSelect.innerHTML = `
-      <option value="manual">Manual value</option>
-      <option value="randomFirstName">Random first name</option>
-      <option value="randomLastName">Random last name</option>
-      <option value="timestamp">Timestamp</option>
-    `;
+    typeSelect.innerHTML = customVarTypeSelectHtml();
     typeSelect.value = v.type || "manual";
     typeSelect.style.marginTop = "6px";
     typeSelect.style.width = "calc(100% - 28px)";
 
     const valueInput = document.createElement("input");
     valueInput.className = "config-input custom-var-value";
-    valueInput.placeholder = "Manual value (for Manual type)";
+    valueInput.placeholder = customVarValuePlaceholder(v.type || "manual");
     valueInput.style.marginTop = "6px";
     valueInput.value = v.value || "";
     valueInput.style.width = "calc(100% - 28px)";
 
     const updateVisibility = () => {
-      valueInput.style.display = typeSelect.value === "manual" ? "block" : "none";
+      const t = typeSelect.value;
+      valueInput.style.display = customVarShowsValueInput(t) ? "block" : "none";
+      valueInput.placeholder = customVarValuePlaceholder(t);
     };
     typeSelect.addEventListener("change", updateVisibility);
     updateVisibility();
@@ -851,7 +881,9 @@ function renderCustomVars(vars) {
       valInput.style.width = "calc(100% - 28px)";
 
       const updateVis = () => {
-        valInput.style.display = typeSel.value === "manual" ? "block" : "none";
+        const t = typeSel.value;
+        valInput.style.display = customVarShowsValueInput(t) ? "block" : "none";
+        valInput.placeholder = customVarValuePlaceholder(t);
       };
       typeSel.addEventListener("change", updateVis);
       updateVis();
@@ -1162,8 +1194,8 @@ document.getElementById("scan-btn").addEventListener("click", async () => {
     /confirm.?pass|repeat.?pass/,
     /address|street|addr/,
     /city/,
-    /state|province|region/,
-    /zip|postal|postcode/,
+    /state|province|region|oblast|wojew/,
+    /zip|postal|postcode|pocztowy|индекс/,
     /country/,
     /company|organization|org|employer/,
     /birth.?date|dob|date.?of.?birth/,
@@ -1515,23 +1547,20 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
 
   const typeSelect = document.createElement("select");
   typeSelect.className = "config-input custom-var-type";
-  typeSelect.innerHTML = `
-    <option value="manual">Manual value</option>
-    <option value="randomFirstName">Random first name</option>
-    <option value="randomLastName">Random last name</option>
-    <option value="timestamp">Timestamp</option>
-  `;
+  typeSelect.innerHTML = customVarTypeSelectHtml();
   typeSelect.style.marginTop = "6px";
   typeSelect.style.width = "calc(100% - 28px)";
 
   const valueInput = document.createElement("input");
   valueInput.className = "config-input custom-var-value";
-  valueInput.placeholder = "Manual value (for Manual type)";
+  valueInput.placeholder = customVarValuePlaceholder("manual");
   valueInput.style.marginTop = "6px";
   valueInput.style.width = "calc(100% - 28px)";
 
   const updateVisibility = () => {
-    valueInput.style.display = typeSelect.value === "manual" ? "block" : "none";
+    const t = typeSelect.value;
+    valueInput.style.display = customVarShowsValueInput(t) ? "block" : "none";
+    valueInput.placeholder = customVarValuePlaceholder(t);
   };
   typeSelect.addEventListener("change", updateVisibility);
   updateVisibility();
@@ -1610,7 +1639,9 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
     valInput.style.width = "calc(100% - 28px)";
 
     const updateVis = () => {
-      valInput.style.display = typeSel.value === "manual" ? "block" : "none";
+      const t = typeSel.value;
+      valInput.style.display = customVarShowsValueInput(t) ? "block" : "none";
+      valInput.placeholder = customVarValuePlaceholder(t);
     };
     typeSel.addEventListener("change", updateVis);
     updateVis();

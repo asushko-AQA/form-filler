@@ -21,10 +21,12 @@ const LAST_NAMES  = [
   "Rogers", "Reed", "Cook", "Morgan", "Bell", "Murphy", "Bailey", "Cooper", "Richardson", "Cox",
 ];
 const DOMAINS     = ["gmail.com", "yahoo.com", "outlook.com", "example.com", "testmail.dev"];
-const STREETS     = ["Main St", "Oak Ave", "Maple Blvd", "Cedar Ln", "Pine Rd", "Elm Dr", "Park Way"];
-const CITIES      = ["New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "Philadelphia", "San Antonio"];
-const STATES      = ["NY", "CA", "IL", "TX", "AZ", "PA", "FL", "OH", "GA", "NC"];
 const COMPANIES   = ["Acme Corp", "Globex Inc", "Initech", "Umbrella Ltd", "Stark Industries", "Wayne Enterprises"];
+
+const AddressProfilesApi =
+  typeof AddressProfiles !== "undefined" ? AddressProfiles : null;
+const AddressFieldMatcherApi =
+  typeof AddressFieldMatcher !== "undefined" ? AddressFieldMatcher : null;
 
 const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -63,10 +65,22 @@ function buildCustomVarValues(defs) {
   const now = new Date();
   const ts = formatTimestamp(now);
 
+  const addressBundle =
+    AddressProfilesApi && AddressProfilesApi.buildAddressRelatedVarValues
+      ? AddressProfilesApi.buildAddressRelatedVarValues(list)
+      : { values: {}, shared: null };
+
   list.forEach((def) => {
     if (!def) return;
     const key = (def.key || "").trim();
     if (!key) return;
+
+    if (
+      Object.prototype.hasOwnProperty.call(addressBundle.values, key)
+    ) {
+      values[key] = addressBundle.values[key];
+      return;
+    }
 
     switch (def.type) {
       case "randomFirstName":
@@ -124,11 +138,16 @@ function matchAutomationId(id, profile) {
   if (/confirm.?pass|repeat.?pass|retype.?pass|verify.?pass/.test(s)) return profile.password;
 
   // Address
-  if (/address|street|addr/.test(s))    return profile.street;
-  if (/city/.test(s))                   return profile.city;
-  if (/state|province|region/.test(s))  return profile.state;
-  if (/zip|postal|postcode/.test(s))    return profile.zip;
-  if (/country/.test(s))                return "United States";
+  if (AddressFieldMatcherApi && AddressFieldMatcherApi.matchAddressComponent) {
+    const addrValue = AddressFieldMatcherApi.matchAddressComponent(id, profile);
+    if (addrValue != null && addrValue !== "") return addrValue;
+  } else {
+    if (/address|street|addr/.test(s)) return profile.street;
+    if (/city|town|miejscowo/.test(s)) return profile.city;
+    if (/state|province|region|oblast|wojew/.test(s)) return profile.state;
+    if (/zip|postal|postcode|pocztowy|индекс/.test(s)) return profile.zip;
+    if (/country/.test(s)) return profile.country || "United States";
+  }
 
   // Personal extras
   if (/company|organization|org|employer/.test(s)) return profile.company;

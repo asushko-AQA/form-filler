@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased 1.x.x] — started 2026-03-09
 
+## 1.5.8 — 2026-11-29
+
+- **Locale-coherent address variables** for US, Belarus (BY), and Poland (PL): street, city, region, postal code, and country come from the same preset on each fill.
+- Custom variable types: `addressLocale` (US / BY / PL / random) and `randomAddressStreet`, `randomAddressCity`, `randomAddressRegion`, `randomAddressPostal`, `randomAddressCountry`.
+- Field-hint matching and Fields-tab “known” patterns extended for `oblast`, `województwo`, `kod pocztowy`, and `индекс` without breaking US `state` / `zip` rules.
+
 ## 1.5.6 — 2026-09-15
 
 - Import configuration accepts a JSON file (upload icon inside the JSON field, or drag-and-drop) in addition to pasting JSON text. The in-field icon hides once JSON is pasted or loaded; hover shows a **Choose JSON file** tooltip. Pattern and match mode are prefilled from the file when present.
