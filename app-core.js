@@ -875,9 +875,13 @@ function renderCustomVars(vars) {
   if (!container) return;
 
   const userVars = Array.isArray(vars) ? vars : [];
+  let addressLocaleMigratePrevious = null;
   const normalizedUserVars = userVars.map((v) => {
     if (!v || v.type !== "addressLocale") return v;
-    const { value, migrated } = sanitizeAddressLocaleValue(v.value);
+    const { value, migrated, previous } = sanitizeAddressLocaleValue(v.value);
+    if (migrated && previous) {
+      addressLocaleMigratePrevious = previous;
+    }
     if (!migrated && v.value === value) return v;
     return { ...v, value };
   });
@@ -894,9 +898,17 @@ function renderCustomVars(vars) {
     if (v && v.key) mergedByKey[v.key] = { ...v };
   });
 
-  const mergedVars = mergeAddressLocaleFromBar(Object.values(mergedByKey));
+  const baseMerged = Object.values(mergedByKey);
+  syncAddressLocaleBarFromVars(baseMerged);
+  const mergedVars = mergeAddressLocaleFromBar(baseMerged);
   customVarsCache = mergedVars;
-  syncAddressLocaleBarFromVars(mergedVars);
+  if (addressLocaleMigratePrevious) {
+    const migrateHint = document.getElementById("address-locale-migrate-hint");
+    if (migrateHint) {
+      migrateHint.textContent = `Invalid stored locale “${addressLocaleMigratePrevious}” was reset to Random.`;
+      migrateHint.style.display = "";
+    }
+  }
 
   const typeLabel = customVarTypeLabel;
 

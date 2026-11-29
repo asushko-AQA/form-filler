@@ -25,5 +25,16 @@ describe("Custom tab address locale UI markup", () => {
     assert.match(js, /addressLocaleOptionsHtml/);
     assert.match(js, /sanitizeAddressLocaleValue/);
     assert.doesNotMatch(js, /US, BY, PL, or random/);
+    assert.match(
+      js,
+      /syncAddressLocaleBarFromVars\(baseMerged\)[\s\S]*mergeAddressLocaleFromBar\(baseMerged\)/
+    );
   });
+
+  for (const file of ["popup.html", "sidepanel.html"]) {
+    it(`${file} defines .custom-var-error color in stylesheet`, () => {
+      const html = fs.readFileSync(path.join(repoRoot, file), "utf8");
+      assert.match(html, /\.custom-var-error[\s\S]*color:\s*#f97373/);
+    });
+  }
 });

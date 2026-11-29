@@ -35,71 +35,11 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ── Template helpers ───────────────────────────
 
-function formatTimestamp(now) {
-  const pad = (n) => String(n).padStart(2, "0");
-  return [
-    now.getFullYear(),
-    pad(now.getMonth() + 1),
-    pad(now.getDate()),
-    pad(now.getHours()),
-    pad(now.getMinutes()),
-    pad(now.getSeconds())
-  ].join("");
-}
-
 function buildCustomVarValues(defs) {
-  const values = {};
-  let list = Array.isArray(defs) ? defs.slice() : [];
-
-  // Ensure built-in variables are always available
-  const ensureBuiltin = (key, type) => {
-    if (!list.some(d => d && (d.key || "").trim() === key)) {
-      list.push({ key, type, value: "" });
-    }
-  };
-
-  ensureBuiltin("randomFirstName", "randomFirstName");
-  ensureBuiltin("randomLastName", "randomLastName");
-  ensureBuiltin("timestamp", "timestamp");
-
-  const now = new Date();
-  const ts = formatTimestamp(now);
-
-  const addressBundle =
-    AddressProfilesApi && AddressProfilesApi.buildAddressRelatedVarValues
-      ? AddressProfilesApi.buildAddressRelatedVarValues(list)
-      : { values: {}, shared: null };
-
-  list.forEach((def) => {
-    if (!def) return;
-    const key = (def.key || "").trim();
-    if (!key) return;
-
-    if (
-      Object.prototype.hasOwnProperty.call(addressBundle.values, key)
-    ) {
-      values[key] = addressBundle.values[key];
-      return;
-    }
-
-    switch (def.type) {
-      case "randomFirstName":
-        values[key] = rand(FIRST_NAMES);
-        break;
-      case "randomLastName":
-        values[key] = rand(LAST_NAMES);
-        break;
-      case "timestamp":
-        values[key] = ts;
-        break;
-      case "manual":
-      default:
-        values[key] = def.value || "";
-        break;
-    }
-  });
-
-  return values;
+  if (typeof CustomVarValues !== "undefined" && CustomVarValues.buildCustomVarValues) {
+    return CustomVarValues.buildCustomVarValues(defs);
+  }
+  return {};
 }
 
 function applyTemplate(str, customValues = {}) {

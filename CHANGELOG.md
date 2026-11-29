@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased 1.x.x] — started 2026-03-09
 
+## 1.5.10 — 2026-11-29
+
+- Fix Custom tab load order: sync address locale bar from storage before merging, so saved US/BY/PL survives panel reopen and save.
+- Built-in `{{addressStreet}}`, `{{addressCity}}`, and related address vars resolve in fills via `custom-var-values.js` (same path as names/timestamp).
+- `.custom-var-error` stylesheet rule for invalid locale migration hint.
+
 ## 1.5.9 — 2026-11-29
 
 - **Custom tab address locale**: always-visible locale `<select>` (Random / US / BY / PL) with labels and `:focus-visible` styling; per-var **Address locale** type uses the same control instead of free text.
