@@ -248,6 +248,11 @@
       font-family: inherit;
     }
     .config-input:focus { border-color: var(--accent); }
+    .config-input:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
     .config-input::placeholder { color: var(--muted); }
     .context-pattern-area {
       min-height: 40px;
@@ -439,7 +444,7 @@
       <div class="subtitle" id="active-tab-url" title="">Open a web page…</div>
     </div>
   </div>
-  <span class="badge">v1.5.8</span>
+  <span class="badge">v1.5.9</span>
 </div>
 
 <div class="tabs">
@@ -548,6 +553,20 @@
 
 <!-- CUSTOM TAB -->
 <div class="panel" id="tab-custom">
+  <div class="config-group" id="address-locale-bar" style="margin-bottom:14px;">
+    <label class="config-label" for="address-locale-select">Address locale</label>
+    <select id="address-locale-select" class="config-input" aria-label="Address locale for random address variables">
+      <option value="random">Random locale</option>
+      <option value="US">United States (US)</option>
+      <option value="BY">Belarus (BY)</option>
+      <option value="PL">Poland (PL)</option>
+    </select>
+    <div id="address-locale-migrate-hint" class="custom-var-error" style="margin-top:4px; display:none;"></div>
+    <div class="hint" style="margin-top:6px; font-size:11px;">
+      Used with <code>{{addressStreet}}</code>, <code>{{addressCity}}</code>, and other built-in address variables.
+    </div>
+  </div>
+
   <div class="section-title expandable" id="section-context-url-title" style="margin-bottom:12px">
     <span>Context URL pattern</span>
     <span class="section-toggle-indicator" id="toggle-context-url-indicator">▸</span>
@@ -645,6 +664,7 @@
 
 <script src="context-matcher.js"></script>
 <script src="storage-context.js"></script>
+<script src="address-profiles.js"></script>
 <script src="app-core.js"></script>
 </body>
 </html>

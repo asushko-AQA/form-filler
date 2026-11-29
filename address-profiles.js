@@ -2,6 +2,16 @@
 
 const ADDRESS_LOCALES = ["US", "BY", "PL"];
 
+/** Stored/UI values for the locale setting (includes random). */
+const ADDRESS_LOCALE_STORED_VALUES = ["random", ...ADDRESS_LOCALES];
+
+const ADDRESS_LOCALE_UI_CHOICES = [
+  ["random", "Random locale"],
+  ["US", "United States (US)"],
+  ["BY", "Belarus (BY)"],
+  ["PL", "Poland (PL)"],
+];
+
 const ADDRESS_PRESETS = {
   US: [
     {
@@ -120,18 +130,24 @@ function defaultRandom() {
   return Math.random();
 }
 
-function normalizeAddressLocale(value) {
-  const raw = String(value ?? "")
-    .trim()
-    .toLowerCase();
-  if (!raw || raw === "random") {
-    return null;
+function sanitizeAddressLocaleStoredValue(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw.toLowerCase() === "random") {
+    return { value: "random", migrated: false };
   }
   const upper = raw.toUpperCase();
   if (ADDRESS_LOCALES.includes(upper)) {
-    return upper;
+    return { value: upper, migrated: false };
   }
-  return "US";
+  return { value: "random", migrated: true, previous: raw };
+}
+
+function normalizeAddressLocale(value) {
+  const { value: stored } = sanitizeAddressLocaleStoredValue(value);
+  if (stored === "random") {
+    return null;
+  }
+  return stored;
 }
 
 function pickAddressLocale(localeValue, randomFn = defaultRandom) {
@@ -230,8 +246,11 @@ function buildAddressRelatedVarValues(defs, randomFn = defaultRandom) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     ADDRESS_LOCALES,
+    ADDRESS_LOCALE_STORED_VALUES,
+    ADDRESS_LOCALE_UI_CHOICES,
     ADDRESS_PRESETS,
     ADDRESS_VAR_TYPES,
+    sanitizeAddressLocaleStoredValue,
     normalizeAddressLocale,
     pickAddressLocale,
     pickAddress,
@@ -251,8 +270,11 @@ const addressProfilesGlobal =
 if (addressProfilesGlobal) {
   addressProfilesGlobal.AddressProfiles = {
     ADDRESS_LOCALES,
+    ADDRESS_LOCALE_STORED_VALUES,
+    ADDRESS_LOCALE_UI_CHOICES,
     ADDRESS_PRESETS,
     ADDRESS_VAR_TYPES,
+    sanitizeAddressLocaleStoredValue,
     normalizeAddressLocale,
     pickAddressLocale,
     pickAddress,

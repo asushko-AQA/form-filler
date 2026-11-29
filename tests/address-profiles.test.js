@@ -5,6 +5,7 @@ const {
   pickAddress,
   pickAddressLocale,
   normalizeAddressLocale,
+  sanitizeAddressLocaleStoredValue,
   buildAddressRelatedVarValues,
 } = require("../address-profiles.js");
 
@@ -29,8 +30,59 @@ describe("pickAddressLocale", () => {
     assert.equal(normalizeAddressLocale(""), null);
   });
 
-  it("falls back to US for unknown locale strings", () => {
-    assert.equal(pickAddressLocale("de"), "US");
+  it("picks a random locale for unknown stored values instead of forcing US", () => {
+    const fromUsPool = pickAddressLocale("de", () => 0);
+  assert.equal(fromUsPool, "US");
+    const fromByPool = pickAddressLocale("Belarus", () => 0.45);
+    assert.equal(fromByPool, "BY");
+  });
+});
+
+describe("sanitizeAddressLocaleStoredValue", () => {
+  it("keeps explicit random and country codes", () => {
+    assert.deepEqual(sanitizeAddressLocaleStoredValue("random"), {
+      value: "random",
+      migrated: false,
+    });
+    assert.deepEqual(sanitizeAddressLocaleStoredValue("PL"), {
+      value: "PL",
+      migrated: false,
+    });
+  });
+
+  it("migrates invalid free-text values to random", () => {
+    assert.deepEqual(sanitizeAddressLocaleStoredValue("Belarus"), {
+      value: "random",
+      migrated: true,
+      previous: "Belarus",
+    });
+    assert.deepEqual(sanitizeAddressLocaleStoredValue("de"), {
+      value: "random",
+      migrated: true,
+      previous: "de",
+    });
+  });
+
+  it("normalizes case without treating it as invalid", () => {
+    assert.deepEqual(sanitizeAddressLocaleStoredValue("us"), {
+      value: "US",
+      migrated: false,
+    });
+  });
+});
+
+describe("buildAddressRelatedVarValues invalid locale storage", () => {
+  it("does not force US when addressLocale value is invalid text", () => {
+    const randomDefs = [
+      { key: "addressLocale", type: "addressLocale", value: "Belarus" },
+      { key: "addressPostal", type: "randomAddressPostal", value: "" },
+    ];
+    const { values, shared } = buildAddressRelatedVarValues(
+      randomDefs,
+      seqRandom([0.45, 0])
+    );
+    assert.equal(shared.locale, "BY");
+    assert.equal(values.addressLocale, "BY");
   });
 });
 

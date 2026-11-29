@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased 1.x.x] — started 2026-03-09
 
+## 1.5.9 — 2026-11-29
+
+- **Custom tab address locale**: always-visible locale `<select>` (Random / US / BY / PL) with labels and `:focus-visible` styling; per-var **Address locale** type uses the same control instead of free text.
+- Invalid stored locale values migrate explicitly to **Random** (no silent US fallback); import and load paths sanitize storage.
+- Tests for locale sanitization, invalid stored values, and Custom tab markup.
+
 ## 1.5.8 — 2026-11-29
 
 - **Locale-coherent address variables** for US, Belarus (BY), and Poland (PL): street, city, region, postal code, and country come from the same preset on each fill.
