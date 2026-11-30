@@ -3,32 +3,11 @@
 // ──────────────────────────────────────────────
 
 // ── Data generators ──────────────────────────
+// Name lists and buildCustomVarValues live in custom-var-values.js (same content-script world).
 
-const FIRST_NAMES = [
-  "Alice", "Bob", "Carol", "David", "Emma", "Frank", "Grace", "Henry", "Iris", "James",
-  "Karen", "Liam", "Mia", "Noah", "Olivia", "Paul", "Quinn", "Rachel", "Samuel", "Tina",
-  "Umar", "Vera", "Walter", "Xena", "Yara", "Zachary", "Amanda", "Brian", "Chloe", "Derek",
-  "Elaine", "Felix", "Gina", "Harold", "Ingrid", "Jake", "Kara", "Louis", "Monica", "Nathan",
-  "Ophelia", "Peter", "Queenie", "Rita", "Scott", "Teresa", "Uma", "Victor", "Wendy", "Xavier",
-  "Yvonne", "Zoe", "Aaron", "Bella", "Charles", "Diana", "Ethan", "Fiona", "George", "Hannah",
-];
-const LAST_NAMES  = [
-  "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Wilson", "Taylor",
-  "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin", "Thompson", "Moore", "Young", "Allen",
-  "King", "Wright", "Scott", "Torres", "Nguyen", "Hill", "Flores", "Green", "Adams", "Nelson",
-  "Baker", "Hall", "Rivera", "Campbell", "Mitchell", "Carter", "Roberts", "Gomez", "Phillips", "Evans",
-  "Turner", "Diaz", "Parker", "Cruz", "Edwards", "Collins", "Reyes", "Stewart", "Morris", "Sanchez",
-  "Rogers", "Reed", "Cook", "Morgan", "Bell", "Murphy", "Bailey", "Cooper", "Richardson", "Cox",
-];
-const DOMAINS     = ["gmail.com", "yahoo.com", "outlook.com", "example.com", "testmail.dev"];
-const COMPANIES   = ["Acme Corp", "Globex Inc", "Initech", "Umbrella Ltd", "Stark Industries", "Wayne Enterprises"];
-
-const AddressProfilesApi =
-  typeof AddressProfiles !== "undefined" ? AddressProfiles : null;
 const AddressFieldMatcherApi =
   typeof AddressFieldMatcher !== "undefined" ? AddressFieldMatcher : null;
 
-const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const randDigits = (n) => Array.from({ length: n }, () => randInt(0, 9)).join("");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

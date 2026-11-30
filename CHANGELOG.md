@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased 1.x.x] — started 2026-03-09
 
+## 1.5.11 — 2026-11-30
+
+- Fix content script load failure (`FIRST_NAMES` redeclaration) when `custom-var-values.js` and `content.js` share the same isolated world — name lists and `buildCustomVarValues` live only in `custom-var-values.js`.
+- Add `tests/content-scripts-bundle.test.js` to load manifest `content_scripts` in one VM context (regression for issue #16).
+
 ## 1.5.10 — 2026-11-29
 
 - Fix Custom tab load order: sync address locale bar from storage before merging, so saved US/BY/PL survives panel reopen and save.
