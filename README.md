@@ -67,6 +67,10 @@ Built‑in variable types include:
 - `randomFirstName` – random first name
 - `randomLastName` – random last name
 - `timestamp` – timestamp like `YYYYMMDDHHMMSS`
+- **Address bundle (locale-coherent)** – set `addressLocale` to `US`, `BY`, `PL`, or `random`, then use:
+  - `randomAddressStreet`, `randomAddressCity`, `randomAddressRegion`, `randomAddressPostal`, `randomAddressCountry`
+
+  On each fill, all address variables draw from the **same** preset (e.g. BY: `ул. Независимости, 12-34`, `Минск`, `Минская область`, `220030`).
 
 You can also create **manual** variables with fixed values (e.g. test email, company name).  
 Example template:
@@ -74,6 +78,17 @@ Example template:
 ```text
 {{randomFirstName}} {{randomLastName}} ({{timestamp}})
 ```
+
+Example rules for a Belarus address form:
+
+```text
+Street:  {{addressStreet}}
+City:    {{addressCity}}
+Region:  {{addressRegion}}
+Postal:  {{addressPostal}}
+```
+
+(Set variable `addressLocale` type to **Address locale** with value `BY`, and map each rule to the matching `randomAddress*` variable.)
 
 Variables are expanded before filling, so each run can produce unique but structured data.
 

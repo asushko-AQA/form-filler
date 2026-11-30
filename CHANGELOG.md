@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased 1.x.x] — started 2026-03-09
 
+## 1.5.11 — 2026-11-30
+
+- Fix content script load failure (`FIRST_NAMES` redeclaration) when `custom-var-values.js` and `content.js` share the same isolated world — name lists and `buildCustomVarValues` live only in `custom-var-values.js`.
+- Add `tests/content-scripts-bundle.test.js` to load manifest `content_scripts` in one VM context (regression for issue #16).
+
+## 1.5.10 — 2026-11-29
+
+- Fix Custom tab load order: sync address locale bar from storage before merging, so saved US/BY/PL survives panel reopen and save.
+- Built-in `{{addressStreet}}`, `{{addressCity}}`, and related address vars resolve in fills via `custom-var-values.js` (same path as names/timestamp).
+- `.custom-var-error` stylesheet rule for invalid locale migration hint.
+
+## 1.5.9 — 2026-11-29
+
+- **Custom tab address locale**: always-visible locale `<select>` (Random / US / BY / PL) with labels and `:focus-visible` styling; per-var **Address locale** type uses the same control instead of free text.
+- Invalid stored locale values migrate explicitly to **Random** (no silent US fallback); import and load paths sanitize storage.
+- Tests for locale sanitization, invalid stored values, and Custom tab markup.
+
+## 1.5.8 — 2026-11-29
+
+- **Locale-coherent address variables** for US, Belarus (BY), and Poland (PL): street, city, region, postal code, and country come from the same preset on each fill.
+- Custom variable types: `addressLocale` (US / BY / PL / random) and `randomAddressStreet`, `randomAddressCity`, `randomAddressRegion`, `randomAddressPostal`, `randomAddressCountry`.
+- Field-hint matching and Fields-tab “known” patterns extended for `oblast`, `województwo`, `kod pocztowy`, and `индекс` without breaking US `state` / `zip` rules.
+
 ## 1.5.6 — 2026-09-15
 
 - Import configuration accepts a JSON file (upload icon inside the JSON field, or drag-and-drop) in addition to pasting JSON text. The in-field icon hides once JSON is pasted or loaded; hover shows a **Choose JSON file** tooltip. Pattern and match mode are prefilled from the file when present.

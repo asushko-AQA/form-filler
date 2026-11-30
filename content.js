@@ -3,89 +3,22 @@
 // ──────────────────────────────────────────────
 
 // ── Data generators ──────────────────────────
+// Name lists and buildCustomVarValues live in custom-var-values.js (same content-script world).
 
-const FIRST_NAMES = [
-  "Alice", "Bob", "Carol", "David", "Emma", "Frank", "Grace", "Henry", "Iris", "James",
-  "Karen", "Liam", "Mia", "Noah", "Olivia", "Paul", "Quinn", "Rachel", "Samuel", "Tina",
-  "Umar", "Vera", "Walter", "Xena", "Yara", "Zachary", "Amanda", "Brian", "Chloe", "Derek",
-  "Elaine", "Felix", "Gina", "Harold", "Ingrid", "Jake", "Kara", "Louis", "Monica", "Nathan",
-  "Ophelia", "Peter", "Queenie", "Rita", "Scott", "Teresa", "Uma", "Victor", "Wendy", "Xavier",
-  "Yvonne", "Zoe", "Aaron", "Bella", "Charles", "Diana", "Ethan", "Fiona", "George", "Hannah",
-];
-const LAST_NAMES  = [
-  "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Wilson", "Taylor",
-  "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin", "Thompson", "Moore", "Young", "Allen",
-  "King", "Wright", "Scott", "Torres", "Nguyen", "Hill", "Flores", "Green", "Adams", "Nelson",
-  "Baker", "Hall", "Rivera", "Campbell", "Mitchell", "Carter", "Roberts", "Gomez", "Phillips", "Evans",
-  "Turner", "Diaz", "Parker", "Cruz", "Edwards", "Collins", "Reyes", "Stewart", "Morris", "Sanchez",
-  "Rogers", "Reed", "Cook", "Morgan", "Bell", "Murphy", "Bailey", "Cooper", "Richardson", "Cox",
-];
-const DOMAINS     = ["gmail.com", "yahoo.com", "outlook.com", "example.com", "testmail.dev"];
-const STREETS     = ["Main St", "Oak Ave", "Maple Blvd", "Cedar Ln", "Pine Rd", "Elm Dr", "Park Way"];
-const CITIES      = ["New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "Philadelphia", "San Antonio"];
-const STATES      = ["NY", "CA", "IL", "TX", "AZ", "PA", "FL", "OH", "GA", "NC"];
-const COMPANIES   = ["Acme Corp", "Globex Inc", "Initech", "Umbrella Ltd", "Stark Industries", "Wayne Enterprises"];
+const AddressFieldMatcherApi =
+  typeof AddressFieldMatcher !== "undefined" ? AddressFieldMatcher : null;
 
-const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const randDigits = (n) => Array.from({ length: n }, () => randInt(0, 9)).join("");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ── Template helpers ───────────────────────────
 
-function formatTimestamp(now) {
-  const pad = (n) => String(n).padStart(2, "0");
-  return [
-    now.getFullYear(),
-    pad(now.getMonth() + 1),
-    pad(now.getDate()),
-    pad(now.getHours()),
-    pad(now.getMinutes()),
-    pad(now.getSeconds())
-  ].join("");
-}
-
 function buildCustomVarValues(defs) {
-  const values = {};
-  let list = Array.isArray(defs) ? defs.slice() : [];
-
-  // Ensure built-in variables are always available
-  const ensureBuiltin = (key, type) => {
-    if (!list.some(d => d && (d.key || "").trim() === key)) {
-      list.push({ key, type, value: "" });
-    }
-  };
-
-  ensureBuiltin("randomFirstName", "randomFirstName");
-  ensureBuiltin("randomLastName", "randomLastName");
-  ensureBuiltin("timestamp", "timestamp");
-
-  const now = new Date();
-  const ts = formatTimestamp(now);
-
-  list.forEach((def) => {
-    if (!def) return;
-    const key = (def.key || "").trim();
-    if (!key) return;
-
-    switch (def.type) {
-      case "randomFirstName":
-        values[key] = rand(FIRST_NAMES);
-        break;
-      case "randomLastName":
-        values[key] = rand(LAST_NAMES);
-        break;
-      case "timestamp":
-        values[key] = ts;
-        break;
-      case "manual":
-      default:
-        values[key] = def.value || "";
-        break;
-    }
-  });
-
-  return values;
+  if (typeof CustomVarValues !== "undefined" && CustomVarValues.buildCustomVarValues) {
+    return CustomVarValues.buildCustomVarValues(defs);
+  }
+  return {};
 }
 
 function applyTemplate(str, customValues = {}) {
@@ -124,11 +57,16 @@ function matchAutomationId(id, profile) {
   if (/confirm.?pass|repeat.?pass|retype.?pass|verify.?pass/.test(s)) return profile.password;
 
   // Address
-  if (/address|street|addr/.test(s))    return profile.street;
-  if (/city/.test(s))                   return profile.city;
-  if (/state|province|region/.test(s))  return profile.state;
-  if (/zip|postal|postcode/.test(s))    return profile.zip;
-  if (/country/.test(s))                return "United States";
+  if (AddressFieldMatcherApi && AddressFieldMatcherApi.matchAddressComponent) {
+    const addrValue = AddressFieldMatcherApi.matchAddressComponent(id, profile);
+    if (addrValue != null && addrValue !== "") return addrValue;
+  } else {
+    if (/address|street|addr/.test(s)) return profile.street;
+    if (/city|town|miejscowo/.test(s)) return profile.city;
+    if (/state|province|region|oblast|wojew/.test(s)) return profile.state;
+    if (/zip|postal|postcode|pocztowy|индекс/.test(s)) return profile.zip;
+    if (/country/.test(s)) return profile.country || "United States";
+  }
 
   // Personal extras
   if (/company|organization|org|employer/.test(s)) return profile.company;

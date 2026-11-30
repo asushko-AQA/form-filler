@@ -125,7 +125,190 @@ const DEFAULT_CUSTOM_VARS = [
   { key: "randomFirstName", type: "randomFirstName", value: "" },
   { key: "randomLastName", type: "randomLastName", value: "" },
   { key: "timestamp", type: "timestamp", value: "" },
+  { key: "addressLocale", type: "addressLocale", value: "random" },
+  { key: "addressStreet", type: "randomAddressStreet", value: "" },
+  { key: "addressCity", type: "randomAddressCity", value: "" },
+  { key: "addressRegion", type: "randomAddressRegion", value: "" },
+  { key: "addressPostal", type: "randomAddressPostal", value: "" },
+  { key: "addressCountry", type: "randomAddressCountry", value: "" },
 ];
+
+const CUSTOM_VAR_TYPE_OPTIONS = [
+  ["manual", "Manual value"],
+  ["randomFirstName", "Random first name"],
+  ["randomLastName", "Random last name"],
+  ["timestamp", "Timestamp"],
+  ["addressLocale", "Address locale"],
+  ["randomAddressStreet", "Random address — street"],
+  ["randomAddressCity", "Random address — city"],
+  ["randomAddressRegion", "Random address — region / state"],
+  ["randomAddressPostal", "Random address — postal / ZIP"],
+  ["randomAddressCountry", "Random address — country"],
+];
+
+function customVarTypeSelectHtml() {
+  return CUSTOM_VAR_TYPE_OPTIONS.map(
+    ([value, label]) => `<option value="${value}">${label}</option>`
+  ).join("");
+}
+
+function customVarTypeLabel(type) {
+  const match = CUSTOM_VAR_TYPE_OPTIONS.find(([value]) => value === type);
+  return match ? match[1] : "Manual value";
+}
+
+const AddressProfilesUi =
+  typeof AddressProfiles !== "undefined" ? AddressProfiles : null;
+
+function sanitizeAddressLocaleValue(value) {
+  if (AddressProfilesUi && AddressProfilesUi.sanitizeAddressLocaleStoredValue) {
+    return AddressProfilesUi.sanitizeAddressLocaleStoredValue(value);
+  }
+  const raw = String(value ?? "").trim();
+  if (!raw || raw.toLowerCase() === "random") {
+    return { value: "random", migrated: false };
+  }
+  const upper = raw.toUpperCase();
+  if (["US", "BY", "PL"].includes(upper)) {
+    return { value: upper, migrated: false };
+  }
+  return { value: "random", migrated: true, previous: raw };
+}
+
+function addressLocaleOptionsHtml(selected) {
+  const choices =
+    AddressProfilesUi && AddressProfilesUi.ADDRESS_LOCALE_UI_CHOICES
+      ? AddressProfilesUi.ADDRESS_LOCALE_UI_CHOICES
+      : [
+          ["random", "Random locale"],
+          ["US", "United States (US)"],
+          ["BY", "Belarus (BY)"],
+          ["PL", "Poland (PL)"],
+        ];
+  const target = selected || "random";
+  return choices
+    .map(
+      ([value, label]) =>
+        `<option value="${value}"${value === target ? " selected" : ""}>${label}</option>`
+    )
+    .join("");
+}
+
+function customVarShowsValueInput(type) {
+  return type === "manual" || type === "addressLocale";
+}
+
+function customVarValuePlaceholder(type) {
+  return "Manual value (for Manual type)";
+}
+
+function getCustomVarRowStoredValue(row) {
+  if (!row) return "";
+  const typeEl = row.querySelector(".custom-var-type");
+  const type = typeEl ? typeEl.value : "";
+  if (type === "addressLocale") {
+    const localeEl = row.querySelector(".custom-var-locale-value");
+    return localeEl ? localeEl.value || "random" : "random";
+  }
+  const valueEl = row.querySelector(".custom-var-value");
+  return valueEl ? valueEl.value.trim() : "";
+}
+
+function bindCustomVarTypeValueControls(typeSelect, valueInput, localeSelect, valueLabel) {
+  const sync = () => {
+    const t = typeSelect.value;
+    const showManual = t === "manual";
+    const showLocale = t === "addressLocale";
+    if (valueInput) {
+      valueInput.style.display = showManual ? "block" : "none";
+    }
+    if (localeSelect) {
+      localeSelect.style.display = showLocale ? "block" : "none";
+    }
+    if (valueLabel) {
+      const show = showManual || showLocale;
+      valueLabel.style.display = show ? "flex" : "none";
+      if (showLocale) {
+        valueLabel.textContent = "Locale";
+        if (localeSelect) {
+          valueLabel.htmlFor = localeSelect.id;
+        }
+      } else if (showManual) {
+        valueLabel.textContent = "Value";
+        if (valueInput) {
+          valueLabel.htmlFor = valueInput.id;
+        }
+      }
+    }
+  };
+  typeSelect.addEventListener("change", sync);
+  sync();
+  return sync;
+}
+
+const ADDRESS_LOCALE_MIGRATE_HINT_ID = "address-locale-migrate-hint";
+
+function setAddressLocaleMigrateHint(show, message) {
+  const migrateHint = document.getElementById(ADDRESS_LOCALE_MIGRATE_HINT_ID);
+  const barSelect = document.getElementById("address-locale-select");
+  if (!migrateHint) return;
+  if (show && message) {
+    migrateHint.textContent = message;
+    migrateHint.style.display = "";
+    if (barSelect) {
+      barSelect.setAttribute("aria-describedby", ADDRESS_LOCALE_MIGRATE_HINT_ID);
+    }
+  } else {
+    migrateHint.textContent = "";
+    migrateHint.style.display = "none";
+    if (barSelect) {
+      barSelect.removeAttribute("aria-describedby");
+    }
+  }
+}
+
+function formatAddressLocaleMigrateMessage(previous) {
+  return `Invalid stored locale “${previous}” was reset to Random.`;
+}
+
+function syncAddressLocaleBarFromVars(mergedVars) {
+  const barSelect = document.getElementById("address-locale-select");
+  if (!barSelect) return;
+  const localeVar =
+    (mergedVars || []).find((v) => v && v.key === "addressLocale") ||
+    DEFAULT_CUSTOM_VARS.find((v) => v.key === "addressLocale");
+  const raw = localeVar && localeVar.value != null ? localeVar.value : "random";
+  const { value, migrated, previous } = sanitizeAddressLocaleValue(raw);
+  barSelect.innerHTML = addressLocaleOptionsHtml(value);
+  barSelect.value = value;
+  if (migrated && previous) {
+    setAddressLocaleMigrateHint(true, formatAddressLocaleMigrateMessage(previous));
+  } else {
+    setAddressLocaleMigrateHint(false);
+  }
+}
+
+function sanitizeCustomVarsList(vars) {
+  return (Array.isArray(vars) ? vars : []).map((v) => {
+    if (!v || v.type !== "addressLocale") return v;
+    const { value } = sanitizeAddressLocaleValue(v.value);
+    return { ...v, value };
+  });
+}
+
+function mergeAddressLocaleFromBar(vars) {
+  const list = Array.isArray(vars) ? vars.slice() : [];
+  const barSelect = document.getElementById("address-locale-select");
+  const barValue = barSelect && barSelect.value ? barSelect.value : "random";
+  const existingIdx = list.findIndex((v) => v && v.key === "addressLocale");
+  const entry = { key: "addressLocale", type: "addressLocale", value: barValue };
+  if (existingIdx >= 0) {
+    list[existingIdx] = { ...list[existingIdx], ...entry };
+  } else {
+    list.push(entry);
+  }
+  return list;
+}
 
 function hideAllOptionMenus() {
   const menus = document.querySelectorAll(".options-menu");
@@ -712,6 +895,16 @@ function renderCustomVars(vars) {
   if (!container) return;
 
   const userVars = Array.isArray(vars) ? vars : [];
+  let addressLocaleMigratePrevious = null;
+  const normalizedUserVars = userVars.map((v) => {
+    if (!v || v.type !== "addressLocale") return v;
+    const { value, migrated, previous } = sanitizeAddressLocaleValue(v.value);
+    if (migrated && previous) {
+      addressLocaleMigratePrevious = previous;
+    }
+    if (!migrated && v.value === value) return v;
+    return { ...v, value };
+  });
 
   container.innerHTML = "";
   if (pills) pills.innerHTML = "";
@@ -721,27 +914,29 @@ function renderCustomVars(vars) {
   DEFAULT_CUSTOM_VARS.forEach((v) => {
     if (v && v.key) mergedByKey[v.key] = { ...v };
   });
-  userVars.forEach((v) => {
+  normalizedUserVars.forEach((v) => {
     if (v && v.key) mergedByKey[v.key] = { ...v };
   });
 
-  const mergedVars = Object.values(mergedByKey);
+  const baseMerged = Object.values(mergedByKey);
+  syncAddressLocaleBarFromVars(baseMerged);
+  const mergedVars = mergeAddressLocaleFromBar(baseMerged);
   customVarsCache = mergedVars;
+  if (addressLocaleMigratePrevious) {
+    setAddressLocaleMigrateHint(
+      true,
+      formatAddressLocaleMigrateMessage(addressLocaleMigratePrevious)
+    );
+  }
 
-  const typeLabel = (type) => {
-    switch (type) {
-      case "randomFirstName": return "Random first name";
-      case "randomLastName":  return "Random last name";
-      case "timestamp":       return "Timestamp";
-      case "manual":
-      default:                return "Manual value";
-    }
-  };
+  const typeLabel = customVarTypeLabel;
 
   // Rows: only user-defined vars (no defaults here)
-  const rowsToRender = userVars.length ? userVars : [{ key: "", type: "manual", value: "" }];
+  const rowsToRender = normalizedUserVars.length
+    ? normalizedUserVars
+    : [{ key: "", type: "manual", value: "" }];
 
-  rowsToRender.forEach((v) => {
+  rowsToRender.forEach((v, rowIndex) => {
     const wrap = document.createElement("div");
     wrap.className = "config-group custom-var";
     wrap.style.position = "relative";
@@ -754,28 +949,42 @@ function renderCustomVars(vars) {
 
     const typeSelect = document.createElement("select");
     typeSelect.className = "config-input custom-var-type";
-    typeSelect.innerHTML = `
-      <option value="manual">Manual value</option>
-      <option value="randomFirstName">Random first name</option>
-      <option value="randomLastName">Random last name</option>
-      <option value="timestamp">Timestamp</option>
-    `;
+    typeSelect.innerHTML = customVarTypeSelectHtml();
     typeSelect.value = v.type || "manual";
     typeSelect.style.marginTop = "6px";
     typeSelect.style.width = "calc(100% - 28px)";
 
+    const valueLabel = document.createElement("label");
+    valueLabel.className = "config-label custom-var-value-label";
+    valueLabel.style.marginTop = "6px";
+
     const valueInput = document.createElement("input");
     valueInput.className = "config-input custom-var-value";
-    valueInput.placeholder = "Manual value (for Manual type)";
+    valueInput.id = `custom-var-value-${rowIndex}`;
+    valueInput.placeholder = customVarValuePlaceholder(v.type || "manual");
     valueInput.style.marginTop = "6px";
-    valueInput.value = v.value || "";
+    valueInput.value = v.type === "addressLocale" ? "" : v.value || "";
     valueInput.style.width = "calc(100% - 28px)";
 
-    const updateVisibility = () => {
-      valueInput.style.display = typeSelect.value === "manual" ? "block" : "none";
-    };
-    typeSelect.addEventListener("change", updateVisibility);
-    updateVisibility();
+    const localeSanitized = sanitizeAddressLocaleValue(
+      v.type === "addressLocale" ? v.value : "random"
+    );
+    const localeSelect = document.createElement("select");
+    localeSelect.className = "config-input custom-var-locale-value";
+    localeSelect.id = `custom-var-locale-${rowIndex}`;
+    localeSelect.setAttribute("aria-label", "Address locale");
+    localeSelect.style.marginTop = "6px";
+    localeSelect.style.width = "calc(100% - 28px)";
+    localeSelect.innerHTML = addressLocaleOptionsHtml(localeSanitized.value);
+    localeSelect.value = localeSanitized.value;
+    localeSelect.addEventListener("change", () => {
+      if (nameInput.value.trim() === "addressLocale") {
+        const bar = document.getElementById("address-locale-select");
+        if (bar) bar.value = localeSelect.value;
+      }
+    });
+
+    bindCustomVarTypeValueControls(typeSelect, valueInput, localeSelect, valueLabel);
 
     const valueError = document.createElement("div");
     valueError.className = "custom-var-error";
@@ -843,6 +1052,10 @@ function renderCustomVars(vars) {
       typeSel.style.marginTop = "6px";
       typeSel.style.width = "calc(100% - 28px)";
 
+      const valLabel = document.createElement("label");
+      valLabel.className = "config-label custom-var-value-label";
+      valLabel.style.marginTop = "6px";
+
       const valInput = document.createElement("input");
       valInput.className = "config-input custom-var-value";
       valInput.placeholder = valueInput.placeholder;
@@ -850,11 +1063,15 @@ function renderCustomVars(vars) {
       valInput.style.marginTop = "6px";
       valInput.style.width = "calc(100% - 28px)";
 
-      const updateVis = () => {
-        valInput.style.display = typeSel.value === "manual" ? "block" : "none";
-      };
-      typeSel.addEventListener("change", updateVis);
-      updateVis();
+      const localeSel = document.createElement("select");
+      localeSel.className = "config-input custom-var-locale-value";
+      localeSel.setAttribute("aria-label", "Address locale");
+      localeSel.style.marginTop = "6px";
+      localeSel.style.width = "calc(100% - 28px)";
+      localeSel.innerHTML = localeSelect.innerHTML;
+      localeSel.value = localeSelect.value;
+
+      bindCustomVarTypeValueControls(typeSel, valInput, localeSel, valLabel);
 
       const errDiv = document.createElement("div");
       errDiv.className = "custom-var-error";
@@ -899,7 +1116,9 @@ function renderCustomVars(vars) {
 
       cloneWrap.appendChild(keyInput);
       cloneWrap.appendChild(typeSel);
+      cloneWrap.appendChild(valLabel);
       cloneWrap.appendChild(valInput);
+      cloneWrap.appendChild(localeSel);
       cloneWrap.appendChild(errDiv);
       cloneWrap.appendChild(more2);
       cloneWrap.appendChild(menu2);
@@ -937,7 +1156,9 @@ function renderCustomVars(vars) {
 
     wrap.appendChild(nameInput);
     wrap.appendChild(typeSelect);
+    wrap.appendChild(valueLabel);
     wrap.appendChild(valueInput);
+    wrap.appendChild(localeSelect);
     wrap.appendChild(valueError);
     wrap.appendChild(moreBtn);
     wrap.appendChild(menu);
@@ -1162,8 +1383,8 @@ document.getElementById("scan-btn").addEventListener("click", async () => {
     /confirm.?pass|repeat.?pass/,
     /address|street|addr/,
     /city/,
-    /state|province|region/,
-    /zip|postal|postcode/,
+    /state|province|region|oblast|wojew/,
+    /zip|postal|postcode|pocztowy|индекс/,
     /country/,
     /company|organization|org|employer/,
     /birth.?date|dob|date.?of.?birth/,
@@ -1515,29 +1736,32 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
 
   const typeSelect = document.createElement("select");
   typeSelect.className = "config-input custom-var-type";
-  typeSelect.innerHTML = `
-    <option value="manual">Manual value</option>
-    <option value="randomFirstName">Random first name</option>
-    <option value="randomLastName">Random last name</option>
-    <option value="timestamp">Timestamp</option>
-  `;
+  typeSelect.innerHTML = customVarTypeSelectHtml();
   typeSelect.style.marginTop = "6px";
   typeSelect.style.width = "calc(100% - 28px)";
 
+  const valueLabel = document.createElement("label");
+  valueLabel.className = "config-label custom-var-value-label";
+  valueLabel.style.marginTop = "6px";
+
   const valueInput = document.createElement("input");
   valueInput.className = "config-input custom-var-value";
-  valueInput.placeholder = "Manual value (for Manual type)";
+  valueInput.placeholder = customVarValuePlaceholder("manual");
   valueInput.style.marginTop = "6px";
   valueInput.style.width = "calc(100% - 28px)";
 
-  const updateVisibility = () => {
-    valueInput.style.display = typeSelect.value === "manual" ? "block" : "none";
-  };
-  typeSelect.addEventListener("change", updateVisibility);
-  updateVisibility();
+  const localeSelect = document.createElement("select");
+  localeSelect.className = "config-input custom-var-locale-value";
+  localeSelect.setAttribute("aria-label", "Address locale");
+  localeSelect.style.marginTop = "6px";
+  localeSelect.style.width = "calc(100% - 28px)";
+  localeSelect.innerHTML = addressLocaleOptionsHtml("random");
+  localeSelect.value = "random";
+
+  bindCustomVarTypeValueControls(typeSelect, valueInput, localeSelect, valueLabel);
 
   const errorDiv = document.createElement("div");
-  errorDiv.className = "selector-error";
+  errorDiv.className = "custom-var-error";
   errorDiv.style.marginTop = "4px";
   errorDiv.style.fontSize = "11px";
   errorDiv.style.color = "#f97373";
@@ -1602,6 +1826,10 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
     typeSel.style.marginTop = "6px";
     typeSel.style.width = "calc(100% - 28px)";
 
+    const valLabel = document.createElement("label");
+    valLabel.className = "config-label custom-var-value-label";
+    valLabel.style.marginTop = "6px";
+
     const valInput = document.createElement("input");
     valInput.className = "config-input custom-var-value";
     valInput.placeholder = valueInput.placeholder;
@@ -1609,11 +1837,15 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
     valInput.style.marginTop = "6px";
     valInput.style.width = "calc(100% - 28px)";
 
-    const updateVis = () => {
-      valInput.style.display = typeSel.value === "manual" ? "block" : "none";
-    };
-    typeSel.addEventListener("change", updateVis);
-    updateVis();
+    const localeSel = document.createElement("select");
+    localeSel.className = "config-input custom-var-locale-value";
+    localeSel.setAttribute("aria-label", "Address locale");
+    localeSel.style.marginTop = "6px";
+    localeSel.style.width = "calc(100% - 28px)";
+    localeSel.innerHTML = localeSelect.innerHTML;
+    localeSel.value = localeSelect.value;
+
+    bindCustomVarTypeValueControls(typeSel, valInput, localeSel, valLabel);
 
     const more2 = moreBtn.cloneNode(true);
     const menu2 = menu.cloneNode(false);
@@ -1652,7 +1884,9 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
 
     cloneWrap.appendChild(keyInput);
     cloneWrap.appendChild(typeSel);
+    cloneWrap.appendChild(valLabel);
     cloneWrap.appendChild(valInput);
+    cloneWrap.appendChild(localeSel);
     cloneWrap.appendChild(more2);
     cloneWrap.appendChild(menu2);
     container.insertBefore(cloneWrap, wrap.nextSibling);
@@ -1689,12 +1923,13 @@ document.getElementById("add-custom-var-btn").addEventListener("click", () => {
 
   wrap.appendChild(nameInput);
   wrap.appendChild(typeSelect);
+  wrap.appendChild(valueLabel);
   wrap.appendChild(valueInput);
+  wrap.appendChild(localeSelect);
   wrap.appendChild(errorDiv);
   wrap.appendChild(moreBtn);
   wrap.appendChild(menu);
   container.appendChild(wrap);
-  setActiveRuleRow(wrap);
 });
 
 // Close any open options menu when clicking elsewhere in the panel
@@ -1726,19 +1961,31 @@ function collectCustomSetup() {
   varRows.forEach((row) => {
     const keyEl = row.querySelector(".custom-var-key");
     const typeEl = row.querySelector(".custom-var-type");
-    const valueEl = row.querySelector(".custom-var-value");
-    if (!keyEl || !typeEl || !valueEl) return;
+    if (!keyEl || !typeEl) return;
 
     const key = keyEl.value.trim();
     const type = typeEl.value || "manual";
-    const value = valueEl.value.trim();
+    if (!key) return;
 
-    if (key && value) {
+    if (type === "addressLocale") {
+      const value = getCustomVarRowStoredValue(row) || "random";
+      vars.push({ key, type, value });
+      return;
+    }
+
+    const valueEl = row.querySelector(".custom-var-value");
+    const value = valueEl ? valueEl.value.trim() : "";
+    if (type === "manual") {
+      if (value) vars.push({ key, type, value });
+      return;
+    }
+
+    if (value) {
       vars.push({ key, type, value });
     }
   });
 
-  return { rules, vars };
+  return { rules, vars: mergeAddressLocaleFromBar(vars) };
 }
 
 async function saveCustomSetup(showToast) {
@@ -2148,12 +2395,13 @@ document.getElementById("import-confirm-btn").addEventListener("click", async ()
   }
 
   const { customSelectors, customVars } = parsed;
+  const sanitizedVars = sanitizeCustomVarsList(customVars);
   const entries = await StorageContext.getStorageContexts();
   const nextEntries = ContextMatcher.saveContextEntry(entries, {
     pattern,
     matchMode,
     customSelectors,
-    customVars,
+    customVars: sanitizedVars,
   });
 
   StorageContext.setStorageContexts(nextEntries, (result) => {
@@ -2166,7 +2414,7 @@ document.getElementById("import-confirm-btn").addEventListener("click", async ()
     setCurrentContextFormState(pattern, matchMode);
     showContextPatternError("");
     renderCustomRules(customSelectors);
-    renderCustomVars(customVars);
+    renderCustomVars(sanitizedVars);
     resetImportInputs();
     hideImportConfirmPanel();
     lastSavedStateToken = getCurrentStateToken();
@@ -2473,10 +2721,15 @@ if (contextMatchModeInput) {
       const varRows = Array.from(document.querySelectorAll(".custom-var"));
       const hasIncompleteVar = varRows.some((row) => {
         const keyEl = row.querySelector(".custom-var-key");
-        const valEl = row.querySelector(".custom-var-value");
+        const typeEl = row.querySelector(".custom-var-type");
         const key = keyEl ? keyEl.value.trim() : "";
+        const type = typeEl ? typeEl.value : "manual";
+        if (!key) return true;
+        if (type === "addressLocale") return false;
+        if (type !== "manual") return false;
+        const valEl = row.querySelector(".custom-var-value");
         const val = valEl ? valEl.value.trim() : "";
-        return !key || !val;
+        return !val;
       });
 
       if (hasIncompleteVar) return;
@@ -2518,6 +2771,25 @@ if (contextMatchModeInput) {
   }
   if (varsTitle && varsBody && varsIndicator) {
     varsTitle.addEventListener("click", () => toggleSection(varsBody, varsIndicator));
+  }
+
+  const addressLocaleBar = document.getElementById("address-locale-select");
+  if (addressLocaleBar) {
+    addressLocaleBar.addEventListener("change", () => {
+      document.querySelectorAll(".custom-var").forEach((row) => {
+        const keyEl = row.querySelector(".custom-var-key");
+        const localeEl = row.querySelector(".custom-var-locale-value");
+        if (
+          keyEl &&
+          keyEl.value.trim() === "addressLocale" &&
+          localeEl
+        ) {
+          localeEl.value = addressLocaleBar.value;
+        }
+      });
+      setAddressLocaleMigrateHint(false);
+      saveCustomSetup(false);
+    });
   }
 
   const pills = document.getElementById("custom-vars-pills");
