@@ -60,13 +60,53 @@ describe("getVersionSectionInfo", () => {
     assert.equal(info.found, true);
     assert.equal(info.bulletCount, 1);
   });
+
+  it("does not treat version glued to em dash as a valid section heading", () => {
+    const changelog = "## 1.2.3—2026-01-01\n\n- bullet\n";
+    const info = getVersionSectionInfo(changelog, "1.2.3");
+    assert.equal(info.found, false);
+    assert.equal(info.bulletCount, 0);
+  });
 });
 
 describe("verifyManifestChangelogVersion", () => {
   it("passes for this repository manifest and CHANGELOG on disk", () => {
-    const result = verifyManifestChangelogVersion(defaultRepoPaths(repoRoot));
+    const paths = defaultRepoPaths(repoRoot);
+    const manifest = JSON.parse(fs.readFileSync(paths.manifestPath, "utf8"));
+    const expectedVersion = manifest.version;
+
+    const result = verifyManifestChangelogVersion(paths);
     assert.equal(result.ok, true);
-    assert.equal(result.version, "1.5.11");
+    assert.equal(result.version, expectedVersion);
+  });
+
+  it("passes for a temp copy after a version bump with a new CHANGELOG section", () => {
+    const bumpedVersion = "1.5.12";
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aff-changelog-"));
+    const manifestPath = path.join(dir, "manifest.json");
+    const changelogPath = path.join(dir, "CHANGELOG.md");
+    fs.writeFileSync(
+      manifestPath,
+      JSON.stringify({ version: bumpedVersion }),
+      "utf8"
+    );
+    fs.writeFileSync(
+      changelogPath,
+      [
+        "## [Unreleased] — started 2026-12-25",
+        "",
+        `- WIP for ${bumpedVersion}`,
+        "",
+        `## ${bumpedVersion} — 2026-12-25`,
+        "",
+        "- Shipped after bump",
+      ].join("\n"),
+      "utf8"
+    );
+
+    const result = verifyManifestChangelogVersion({ manifestPath, changelogPath });
+    assert.equal(result.ok, true);
+    assert.equal(result.version, bumpedVersion);
   });
 
   it("fails when manifest version has no CHANGELOG section", () => {

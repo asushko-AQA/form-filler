@@ -13,7 +13,7 @@ function escapeRegExp(s) {
 }
 
 function versionHeadingRe(version) {
-  return new RegExp(`^##\\s+${escapeRegExp(version)}(?:\\s|$|[—\\-])`);
+  return new RegExp(`^##\\s+${escapeRegExp(version)}(?:\\s|$)`);
 }
 
 /**
