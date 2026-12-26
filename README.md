@@ -121,6 +121,7 @@ The extension no longer tries to infer or auto-map values based on attribute nam
 
 ## 🛠 Technical Notes
 
+- **Release checklist:** when you bump `version` in `manifest.json`, add a matching `## X.Y.Z` section (date suffix optional) in `CHANGELOG.md` with at least one `-` bullet. CI runs `npm run check:changelog-version` (and the same script in GitHub Actions) to enforce this; `## [Unreleased …]` does not satisfy the check.
 - Requires **Chrome 114+** for the Side Panel API.
 - Works with **React, Angular, Vue** — uses native input value setters to trigger synthetic events.
 - Handles `<input>`, `<textarea>`, `<select>`, and many select-like widgets (via ARIA roles and common CSS classes).
